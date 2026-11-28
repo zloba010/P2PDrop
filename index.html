@@ -199,7 +199,7 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 
 <script>
 /* ⚠️ ЗАМЕНИ НА URL СВОЕГО CLOUDFLARE WORKER */
-const SIGNAL_URL = 'https://p2p-signaling.skillstarika.workers.dev/';
+const SIGNAL_URL = 'https://p2p-signaling.skillstarika.workers.dev';
 
 /* ===== ТЕМЫ ===== */
 const TH=['light','dark','glass'],TI=['☀️','🌙','💎'];
@@ -218,7 +218,10 @@ function beep(freq=800){try{const ctx=new (window.AudioContext||window.webkitAud
 /* ===== KV API ===== */
 async function kvGet(key, waitMs=0){
   try{
-    const r=await fetch(`${SIGNAL_URL}/get?k=${encodeURIComponent(key)}&wait=${waitMs}`);
+    const ctrl=new AbortController();
+    const timeout=setTimeout(()=>ctrl.abort(),waitMs+15000);
+    const r=await fetch(`${SIGNAL_URL}/get?k=${encodeURIComponent(key)}&wait=${waitMs}`,{signal:ctrl.signal});
+    clearTimeout(timeout);
     const d=await r.json();
     return d.value ? JSON.parse(d.value) : null;
   }catch(e){console.error('kvGet:',e);return null;}
@@ -528,12 +531,26 @@ window.addEventListener('load',async()=>{
   const checks=[];
   checks.push(window.RTCPeerConnection?'<span class="ok">✓</span> WebRTC':'<span class="err">✗</span> WebRTC');
   checks.push(SIGNAL_URL.includes('твой-аккаунт')?'<span class="err">⚠</span> Укажи URL Worker в коде':'<span class="ok">✓</span> Signal URL задан');
+
   if(!SIGNAL_URL.includes('твой-аккаунт')){
-    try{
-      const r=await fetch(SIGNAL_URL+'/health');
-      if(r.ok)checks.push('<span class="ok">✓</span> Signal сервер доступен');
-      else checks.push('<span class="err">✗</span> Signal сервер вернул '+r.status);
-    }catch(e){checks.push('<span class="err">✗</span> Signal сервер недоступен');}
+    let ok=false;
+    let lastError='';
+    // 3 попытки с таймаутом 8 секунд
+    for(let i=0;i<3;i++){
+      try{
+        const ctrl=new AbortController();
+        const timeout=setTimeout(()=>ctrl.abort(),8000);
+        const r=await fetch(SIGNAL_URL+'/health',{signal:ctrl.signal,cache:'no-store'});
+        clearTimeout(timeout);
+        if(r.ok){ok=true;break;}
+        else lastError='HTTP '+r.status;
+      }catch(e){
+        lastError=e.message||'network error';
+        if(i<2)await new Promise(res=>setTimeout(res,1200));
+      }
+    }
+    if(ok)checks.push('<span class="ok">✓</span> Signal сервер доступен');
+    else checks.push(`<span class="warn">⚠</span> Signal не отвечает (${lastError}). Можно попробовать подключиться.`);
   }else{
     checks.push('<span class="warn">⚠</span> Signal не настроен');
   }
