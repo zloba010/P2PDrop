@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>P2P Drop · Kizamia</title>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <style>
 :root{
@@ -49,20 +48,16 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 .home-card h3{font-size:1.2rem;margin-bottom:8px}
 .home-card p{font-size:.85rem;color:var(--muted)}
 
-.room-info{text-align:center;padding:20px}
-.room-id{font-family:ui-monospace,monospace;font-size:1.5rem;font-weight:900;color:var(--accent);margin:16px 0;padding:12px;background:var(--input);border-radius:12px;word-break:break-all}
 .qr-container{display:flex;justify-content:center;margin:20px 0}
 .qr-container img{border-radius:12px;background:#fff;padding:10px;width:220px;height:220px}
+.qr-container canvas{border-radius:12px;background:#fff;padding:10px}
+
 .copy-btn{background:var(--accent);color:#fff;border:none;padding:10px 20px;border-radius:10px;font-weight:700;cursor:pointer;margin:8px;transition:all .2s}
 .copy-btn:hover{opacity:.9;transform:translateY(-1px)}
 .copy-btn.secondary{background:var(--input);color:var(--text);border:1.5px solid var(--border)}
 
-.connect-form{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
-.connect-input{flex:1;min-width:250px;background:var(--input);border:1.5px solid var(--border);border-radius:12px;padding:12px 16px;color:var(--text);font-size:1rem;font-family:ui-monospace,monospace;outline:none}
-.connect-input:focus{border-color:var(--accent)}
-.connect-btn{background:var(--accent);color:#fff;border:none;padding:12px 24px;border-radius:12px;font-weight:700;cursor:pointer;font-size:.95rem;transition:all .2s}
-.connect-btn:hover{opacity:.9}
-.connect-btn:disabled{opacity:.5;cursor:not-allowed}
+.sdp-area{background:var(--input);border:1.5px solid var(--border);border-radius:12px;padding:12px;font-family:ui-monospace,monospace;font-size:.75rem;color:var(--text);min-height:100px;resize:vertical;width:100%;outline:none;margin:12px 0}
+.sdp-area:focus{border-color:var(--accent)}
 
 .transfer-area{border:2px dashed var(--border);border-radius:16px;padding:40px;text-align:center;transition:all .2s;cursor:pointer;margin-bottom:20px}
 .transfer-area:hover,.transfer-area.dragover{border-color:var(--accent);background:var(--input)}
@@ -72,11 +67,6 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 .text-send{display:flex;gap:12px;margin-bottom:20px}
 .text-input{flex:1;background:var(--input);border:1.5px solid var(--border);border-radius:12px;padding:12px;color:var(--text);font-size:.95rem;outline:none;resize:vertical;min-height:80px}
 .text-input:focus{border-color:var(--accent)}
-
-.peers-list{margin-bottom:20px}
-.peer-item{background:var(--input);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
-.peer-item .name{font-weight:700}
-.peer-item .status{font-size:.75rem;color:var(--ok)}
 
 .transfers-list{max-height:400px;overflow-y:auto}
 .transfer-item{background:var(--input);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px}
@@ -93,11 +83,10 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 .status-msg.error{color:var(--err)}
 .status-msg.success{color:var(--ok)}
 
-.diag{background:var(--input);border:1px solid var(--border);border-radius:12px;padding:14px;margin-top:16px;font-size:.8rem;font-family:ui-monospace,monospace;max-height:200px;overflow-y:auto}
-.diag .line{margin-bottom:4px;color:var(--muted)}
-.diag .line.ok{color:var(--ok)}
-.diag .line.err{color:var(--err)}
-.diag .line.warn{color:var(--warn)}
+.step{background:var(--input);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px}
+.step .num{display:inline-block;background:var(--accent);color:#fff;width:24px;height:24px;border-radius:50%;text-align:center;line-height:24px;font-weight:700;font-size:.85rem;margin-right:8px}
+.step h4{display:inline;font-weight:700}
+.step p{margin-top:8px;font-size:.85rem;color:var(--muted);line-height:1.5}
 
 .foot{text-align:center;font-size:.8rem;color:var(--muted);margin-top:30px}
 .foot a{color:var(--text);text-decoration:none;font-weight:700}
@@ -124,36 +113,47 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
         <div class="home-card" id="createRoom">
           <div class="icon">📤</div>
           <h3>Создать комнату</h3>
-          <p>Другие подключатся к тебе</p>
+          <p>Отправитель файлов</p>
         </div>
         <div class="home-card" id="joinRoom">
           <div class="icon">📥</div>
           <h3>Подключиться</h3>
-          <p>Введи ID комнаты</p>
+          <p>Получатель файлов</p>
         </div>
       </div>
-      <div class="diag" id="homeDiag"></div>
     </div>
   </div>
 
-  <div class="screen" id="screen-room">
+  <div class="screen" id="screen-sender">
     <div class="panel">
-      <div class="panel-title">📤 Комната создана</div>
-      <div class="room-info">
-        <p style="color:var(--muted);margin-bottom:8px">ID комнаты (поделись с другими):</p>
-        <div class="room-id" id="roomIdDisplay">—</div>
-        <div class="qr-container" id="qrContainer"></div>
-        <div>
-          <button class="copy-btn" id="copyIdBtn">📋 Скопировать ID</button>
-          <button class="copy-btn secondary" id="backBtn">← Назад</button>
-        </div>
-        <div class="status-msg" id="roomStatus">Ожидание подключений...</div>
-        <div class="diag" id="roomDiag"></div>
+      <div class="panel-title">📤 Шаг 1: Создай offer</div>
+      <div class="step">
+        <span class="num">1</span>
+        <h4>Сгенерируй QR-код с offer</h4>
+        <p>Нажми кнопку ниже — появится QR-код. Отсканируй его на втором устройстве (или скопируй текст).</p>
       </div>
+      <button class="copy-btn" id="generateOfferBtn">🔑 Сгенерировать offer</button>
+      <div class="qr-container" id="offerQr"></div>
+      <textarea class="sdp-area" id="offerText" placeholder="Или скопируй этот текст и передай на другое устройство..." readonly></textarea>
+      <button class="copy-btn secondary" id="copyOfferBtn" style="display:none">📋 Скопировать offer</button>
     </div>
-    <div class="panel" id="transferPanel" style="display:none">
+
+    <div class="panel" id="senderStep2" style="display:none">
+      <div class="panel-title">📤 Шаг 2: Вставь answer</div>
+      <div class="step">
+        <span class="num">2</span>
+        <h4>Вставь answer от второго устройства</h4>
+        <p>На втором устройстве появится answer. Скопируй его и вставь сюда, затем нажми "Подключиться".</p>
+      </div>
+      <textarea class="sdp-area" id="answerInput" placeholder="Вставь answer сюда..."></textarea>
+      <button class="copy-btn" id="connectBtn">🔗 Подключиться</button>
+      <button class="copy-btn secondary" id="backBtn1">← Назад</button>
+      <div class="status-msg" id="senderStatus"></div>
+    </div>
+
+    <div class="panel" id="senderTransfer" style="display:none">
       <div class="panel-title">📁 Передача файлов</div>
-      <div class="peers-list" id="peersList"></div>
+      <div class="status-msg success">✅ Соединение установлено!</div>
       <div class="transfer-area" id="dropZone">
         <div class="icon">📎</div>
         <p><b>Перетащи файлы сюда</b> или кликни для выбора</p>
@@ -161,27 +161,42 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
       </div>
       <div class="text-send">
         <textarea class="text-input" id="textInput" placeholder="Или отправь текст..."></textarea>
-        <button class="connect-btn" id="sendTextBtn">📤 Отправить</button>
+        <button class="copy-btn" id="sendTextBtn">📤 Отправить</button>
       </div>
       <div class="transfers-list" id="transfersList"></div>
     </div>
   </div>
 
-  <div class="screen" id="screen-join">
+  <div class="screen" id="screen-receiver">
     <div class="panel">
-      <div class="panel-title">📥 Подключение к комнате</div>
-      <div class="connect-form">
-        <input type="text" class="connect-input" id="roomIdInput" placeholder="Введи ID комнаты" maxlength="50">
-        <button class="connect-btn" id="connectBtn">Подключиться</button>
+      <div class="panel-title">📥 Шаг 1: Сканируй offer</div>
+      <div class="step">
+        <span class="num">1</span>
+        <h4>Вставь offer от отправителя</h4>
+        <p>Скопируй offer с первого устройства и вставь сюда, затем нажми "Принять".</p>
       </div>
+      <textarea class="sdp-area" id="offerInput" placeholder="Вставь offer сюда..."></textarea>
+      <button class="copy-btn" id="acceptOfferBtn">✅ Принять offer</button>
       <button class="copy-btn secondary" id="backBtn2">← Назад</button>
-      <div class="status-msg" id="joinStatus"></div>
-      <div class="diag" id="joinDiag"></div>
+      <div class="status-msg" id="receiverStatus"></div>
     </div>
-    <div class="panel" id="joinTransferPanel" style="display:none">
+
+    <div class="panel" id="receiverStep2" style="display:none">
+      <div class="panel-title">📥 Шаг 2: Передай answer</div>
+      <div class="step">
+        <span class="num">2</span>
+        <h4>Передай этот answer отправителю</h4>
+        <p>Скопируй текст ниже или покажи QR-код отправителю для сканирования.</p>
+      </div>
+      <div class="qr-container" id="answerQr"></div>
+      <textarea class="sdp-area" id="answerText" placeholder="Answer появится здесь..." readonly></textarea>
+      <button class="copy-btn secondary" id="copyAnswerBtn" style="display:none">📋 Скопировать answer</button>
+    </div>
+
+    <div class="panel" id="receiverTransfer" style="display:none">
       <div class="panel-title">📁 Приём файлов</div>
-      <div class="status-msg" id="joinPeerStatus">Подключено</div>
-      <div class="transfers-list" id="joinTransfersList"></div>
+      <div class="status-msg success">✅ Соединение установлено!</div>
+      <div class="transfers-list" id="receiverTransfersList"></div>
     </div>
   </div>
 
@@ -216,261 +231,161 @@ function formatSize(bytes){
   if(bytes<1073741824)return (bytes/1048576).toFixed(1)+' MB';
   return (bytes/1073741824).toFixed(2)+' GB';
 }
-function generateId(){
-  return 'p2p-'+Math.random().toString(36).substr(2,9);
-}
-function diag(targetId,msg,type='info'){
-  const el=document.getElementById(targetId);
-  if(!el)return;
-  const line=document.createElement('div');
-  line.className='line '+type;
-  line.textContent=`[${new Date().toLocaleTimeString('ru-RU')}] ${msg}`;
-  el.appendChild(line);
-  el.scrollTop=el.scrollHeight;
-}
 
-/* ===== RTC CONFIG (несколько STUN + TURN fallback) ===== */
+/* ===== WEBRTC ===== */
 const RTC_CONFIG={
   iceServers:[
     {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302']},
     {urls:'stun:stun.stunprotocol.org:3478'},
-    {urls:'stun:stun.cloudflare.com:3478'},
-    {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443'],username:'openrelayproject',credential:'openrelayproject'},
-    {urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}
-  ],
-  iceCandidatePoolSize:10
+    {urls:'stun:stun.cloudflare.com:3478'}
+  ]
 };
 
-/* ===== SIGNALING SERVERS (несколько для fallback) ===== */
-const SIGNALING_SERVERS=[
-  {host:'0.peerjs.com',port:443,secure:true,path:'/',label:'PeerJS Cloud'},
-  {host:'peerjs.com',port:443,secure:true,path:'/',label:'PeerJS Alt'}
-];
-
-let peer=null;
-let connections=[];
+let pc=null;
+let dataChannel=null;
 let myRole=null;
-let currentSignaling=null;
 
-function testSignaling(){
-  return new Promise((resolve,reject)=>{
-    const testPeer=new Peer('test-'+Math.random().toString(36).substr(2,6),{
-      debug:0,
-      config:RTC_CONFIG,
-      host:SIGNALING_SERVERS[0].host,
-      port:SIGNALING_SERVERS[0].port,
-      path:SIGNALING_SERVERS[0].path,
-      secure:SIGNALING_SERVERS[0].secure
-    });
-    const timeout=setTimeout(()=>{testPeer.destroy();reject(new Error('timeout'))},8000);
-    testPeer.on('open',()=>{clearTimeout(timeout);testPeer.destroy();resolve(SIGNALING_SERVERS[0]);});
-    testPeer.on('error',e=>{clearTimeout(timeout);testPeer.destroy();reject(e);});
-  });
-}
-
-async function getWorkingSignaling(){
-  for(const srv of SIGNALING_SERVERS){
-    try{
-      const p=new Peer('check-'+Math.random().toString(36).substr(2,6),{
-        debug:0,config:RTC_CONFIG,host:srv.host,port:srv.port,path:srv.path,secure:srv.secure
-      });
-      await new Promise((res,rej)=>{
-        const t=setTimeout(()=>{p.destroy();rej(new Error('timeout'))},5000);
-        p.on('open',()=>{clearTimeout(t);p.destroy();res();});
-        p.on('error',e=>{clearTimeout(t);p.destroy();rej(e);});
-      });
-      return srv;
-    }catch(e){
-      diag('homeDiag',`${srv.label} недоступен: ${e.message}`,'warn');
-    }
-  }
-  return null;
-}
-
-// При загрузке — проверка signaling
-window.addEventListener('load',async()=>{
-  diag('homeDiag','Проверка WebRTC поддержки...');
-  if(!window.RTCPeerConnection){
-    diag('homeDiag','❌ Браузер не поддерживает WebRTC','err');
-    return;
-  }
-  diag('homeDiag','✓ WebRTC поддерживается','ok');
-  diag('homeDiag','Проверка signaling-серверов...');
-  currentSignaling=await getWorkingSignaling();
-  if(currentSignaling){
-    diag('homeDiag',`✓ Используется: ${currentSignaling.label}`,'ok');
-  }else{
-    diag('homeDiag','⚠️ Все signaling-серверы недоступны. Попробуй позже или используй свой сервер.','warn');
-  }
-});
-
-/* ===== СОЗДАНИЕ КОМНАТЫ ===== */
-document.getElementById('createRoom').onclick=async()=>{
-  if(!window.Peer){
-    alert('PeerJS не загрузился. Проверь интернет и обнови страницу.');
-    return;
-  }
-  if(!currentSignaling){
-    currentSignaling=await getWorkingSignaling();
-    if(!currentSignaling){
-      alert('Нет доступных signaling-серверов. Попробуй позже.');
-      return;
-    }
-  }
-
-  const roomId=generateId();
-  myRole='host';
-  diag('roomDiag',`Создание комнаты ${roomId} на ${currentSignaling.label}...`);
-  showScreen('room');
-
-  try{
-    peer=new Peer(roomId,{
-      debug:1,
-      config:RTC_CONFIG,
-      host:currentSignaling.host,
-      port:currentSignaling.port,
-      path:currentSignaling.path,
-      secure:currentSignaling.secure
-    });
-  }catch(e){
-    diag('roomDiag','❌ Ошибка инициализации Peer: '+e.message,'err');
-    return;
-  }
-
-  peer.on('open',id=>{
-    diag('roomDiag',`✓ Peer открыт, ID: ${id}`,'ok');
-    document.getElementById('roomIdDisplay').textContent=id;
-    document.getElementById('roomStatus').textContent='Ожидание подключений...';
-
-    // QR — через toDataURL (исправленный баг)
-    QRCode.toDataURL(id,{width:440,margin:2,color:{dark:'#000000',light:'#ffffff'}},(err,url)=>{
-      if(err){diag('roomDiag','QR ошибка: '+err.message,'warn');return;}
-      const img=document.createElement('img');
-      img.src=url;
-      document.getElementById('qrContainer').innerHTML='';
-      document.getElementById('qrContainer').appendChild(img);
-      diag('roomDiag','✓ QR-код сгенерирован','ok');
-    });
-  });
-
-  peer.on('connection',conn=>{
-    diag('roomDiag',`🔌 Входящее соединение от ${conn.peer}`,'ok');
-    setupConnection(conn);
-    document.getElementById('roomStatus').textContent=`Подключено: ${connections.length} устройств`;
-    document.getElementById('transferPanel').style.display='block';
-    updatePeersList();
-    toast('Новое устройство подключилось!');
-  });
-
-  peer.on('error',err=>{
-    diag('roomDiag','❌ Peer error: '+err.type+' — '+err.message,'err');
-    document.getElementById('roomStatus').textContent='Ошибка: '+err.type;
-    document.getElementById('roomStatus').classList.add('error');
-  });
-
-  peer.on('disconnected',()=>{
-    diag('roomDiag','⚠️ Disconnected, переподключение...','warn');
-    peer.reconnect();
-  });
-
-  peer.on('close',()=>{
-    diag('roomDiag','Peer закрыт','info');
-  });
+/* ===== SENDER (создатель) ===== */
+document.getElementById('createRoom').onclick=()=>{
+  showScreen('sender');
+  document.getElementById('senderStep2').style.display='none';
+  document.getElementById('senderTransfer').style.display='none';
+  document.getElementById('offerQr').innerHTML='';
+  document.getElementById('offerText').value='';
+  document.getElementById('copyOfferBtn').style.display='none';
 };
 
-/* ===== ПОДКЛЮЧЕНИЕ ===== */
-document.getElementById('joinRoom').onclick=()=>showScreen('join');
+document.getElementById('generateOfferBtn').onclick=async()=>{
+  pc=new RTCPeerConnection(RTC_CONFIG);
+  dataChannel=pc.createDataChannel('transfer');
+  setupDataChannel(dataChannel);
+
+  pc.onicecandidate=e=>{
+    if(e.candidate===null){
+      // Все ICE-кандидаты собраны — offer готов
+      const offer=pc.localDescription;
+      const offerStr=JSON.stringify(offer);
+      document.getElementById('offerText').value=offerStr;
+      document.getElementById('copyOfferBtn').style.display='inline-block';
+
+      // QR-код
+      QRCode.toDataURL(offerStr,{width:440,margin:2,color:{dark:'#000000',light:'#ffffff'}},(err,url)=>{
+        if(err){toast('QR ошибка');return;}
+        const img=document.createElement('img');
+        img.src=url;
+        document.getElementById('offerQr').innerHTML='';
+        document.getElementById('offerQr').appendChild(img);
+      });
+
+      document.getElementById('senderStep2').style.display='block';
+      toast('Offer создан! Передай его на второе устройство.');
+    }
+  };
+
+  const offer=await pc.createOffer();
+  await pc.setLocalDescription(offer);
+};
+
+document.getElementById('copyOfferBtn').onclick=()=>{
+  navigator.clipboard.writeText(document.getElementById('offerText').value);
+  toast('Offer скопирован!');
+};
 
 document.getElementById('connectBtn').onclick=async()=>{
-  const roomId=document.getElementById('roomIdInput').value.trim();
-  if(!roomId)return alert('Введи ID комнаты');
-  if(!window.Peer){alert('PeerJS не загрузился.');return;}
-
-  myRole='client';
-  document.getElementById('joinStatus').textContent='Подключение...';
-  diag('joinDiag',`Подключение к ${roomId}...`);
-
-  if(!currentSignaling){
-    currentSignaling=await getWorkingSignaling();
-    if(!currentSignaling){
-      diag('joinDiag','❌ Нет доступных signaling-серверов','err');
-      document.getElementById('joinStatus').textContent='Сервер недоступен';
-      return;
-    }
-  }
+  const answerStr=document.getElementById('answerInput').value.trim();
+  if(!answerStr)return alert('Вставь answer');
 
   try{
-    peer=new Peer({
-      debug:1,
-      config:RTC_CONFIG,
-      host:currentSignaling.host,
-      port:currentSignaling.port,
-      path:currentSignaling.path,
-      secure:currentSignaling.secure
-    });
+    const answer=JSON.parse(answerStr);
+    await pc.setRemoteDescription(answer);
+    document.getElementById('senderStatus').textContent='✅ Соединение установлено!';
+    document.getElementById('senderStatus').classList.add('success');
+    document.getElementById('senderTransfer').style.display='block';
+    toast('Подключено!');
   }catch(e){
-    diag('joinDiag','❌ Ошибка инициализации: '+e.message,'err');
-    return;
+    document.getElementById('senderStatus').textContent='❌ Ошибка: '+e.message;
+    document.getElementById('senderStatus').classList.add('error');
   }
-
-  peer.on('open',()=>{
-    diag('joinDiag','✓ Peer открыт, устанавливаю соединение...');
-    const conn=peer.connect(roomId,{reliable:true});
-
-    const timeout=setTimeout(()=>{
-      if(!conn.open){
-        diag('joinDiag','⏱ Таймаут: комната не отвечает. Проверь ID.','err');
-        document.getElementById('joinStatus').textContent='Комната не найдена или недоступна';
-        document.getElementById('joinStatus').classList.add('error');
-      }
-    },15000);
-
-    conn.on('open',()=>{
-      clearTimeout(timeout);
-      diag('joinDiag','✓ Соединение установлено!','ok');
-      setupConnection(conn);
-      document.getElementById('joinStatus').textContent='✅ Подключено!';
-      document.getElementById('joinStatus').classList.add('success');
-      document.getElementById('joinTransferPanel').style.display='block';
-      toast('Подключено к комнате!');
-    });
-
-    conn.on('error',err=>{
-      clearTimeout(timeout);
-      diag('joinDiag','❌ Conn error: '+err,'err');
-    });
-  });
-
-  peer.on('error',err=>{
-    diag('joinDiag','❌ Peer error: '+err.type,'err');
-    document.getElementById('joinStatus').textContent='Ошибка: '+err.type;
-    document.getElementById('joinStatus').classList.add('error');
-  });
 };
 
-/* ===== CONNECTION SETUP ===== */
-function setupConnection(conn){
-  connections.push(conn);
-  conn.on('data',data=>{
+/* ===== RECEIVER (получатель) ===== */
+document.getElementById('joinRoom').onclick=()=>{
+  showScreen('receiver');
+  document.getElementById('receiverStep2').style.display='none';
+  document.getElementById('receiverTransfer').style.display='none';
+  document.getElementById('answerQr').innerHTML='';
+  document.getElementById('answerText').value='';
+  document.getElementById('copyAnswerBtn').style.display='none';
+};
+
+document.getElementById('acceptOfferBtn').onclick=async()=>{
+  const offerStr=document.getElementById('offerInput').value.trim();
+  if(!offerStr)return alert('Вставь offer');
+
+  try{
+    const offer=JSON.parse(offerStr);
+    pc=new RTCPeerConnection(RTC_CONFIG);
+
+    pc.ondatachannel=e=>{
+      dataChannel=e.channel;
+      setupDataChannel(dataChannel);
+    };
+
+    pc.onicecandidate=e=>{
+      if(e.candidate===null){
+        const answer=pc.localDescription;
+        const answerStr=JSON.stringify(answer);
+        document.getElementById('answerText').value=answerStr;
+        document.getElementById('copyAnswerBtn').style.display='inline-block';
+
+        QRCode.toDataURL(answerStr,{width:440,margin:2,color:{dark:'#000000',light:'#ffffff'}},(err,url)=>{
+          if(err){toast('QR ошибка');return;}
+          const img=document.createElement('img');
+          img.src=url;
+          document.getElementById('answerQr').innerHTML='';
+          document.getElementById('answerQr').appendChild(img);
+        });
+
+        document.getElementById('receiverStep2').style.display='block';
+        document.getElementById('receiverStatus').textContent='✅ Answer создан! Передай его отправителю.';
+        document.getElementById('receiverStatus').classList.add('success');
+        toast('Answer создан!');
+      }
+    };
+
+    await pc.setRemoteDescription(offer);
+    const answer=await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+  }catch(e){
+    document.getElementById('receiverStatus').textContent='❌ Ошибка: '+e.message;
+    document.getElementById('receiverStatus').classList.add('error');
+  }
+};
+
+document.getElementById('copyAnswerBtn').onclick=()=>{
+  navigator.clipboard.writeText(document.getElementById('answerText').value);
+  toast('Answer скопирован!');
+};
+
+/* ===== DATA CHANNEL ===== */
+function setupDataChannel(dc){
+  dc.onopen=()=>{
+    console.log('Data channel opened');
+    if(myRole==='receiver'){
+      document.getElementById('receiverTransfer').style.display='block';
+      toast('Соединение установлено!');
+    }
+  };
+
+  dc.onmessage=e=>{
+    const data=JSON.parse(e.data);
     if(data.type==='file')receiveFile(data);
     else if(data.type==='text')receiveText(data);
-  });
-  conn.on('close',()=>{
-    connections=connections.filter(c=>c!==conn);
-    updatePeersList();
-    toast('Устройство отключилось');
-  });
-}
+  };
 
-function updatePeersList(){
-  const list=document.getElementById('peersList');
-  if(!list)return;
-  list.innerHTML=connections.map((c,i)=>`
-    <div class="peer-item">
-      <span class="name">Устройство ${i+1}</span>
-      <span class="status">● Онлайн</span>
-    </div>
-  `).join('');
+  dc.onclose=()=>{
+    toast('Соединение закрыто');
+  };
 }
 
 /* ===== ОТПРАВКА ФАЙЛОВ ===== */
@@ -485,7 +400,7 @@ document.getElementById('fileInput').onchange=e=>sendFiles(e.target.files);
 document.getElementById('dropZone').addEventListener('drop',e=>sendFiles(e.dataTransfer.files));
 
 function sendFiles(files){
-  if(connections.length===0)return toast('Нет подключённых устройств');
+  if(!dataChannel||dataChannel.readyState!=='open')return toast('Нет соединения');
   Array.from(files).forEach(file=>{
     const transferId=Date.now()+'-'+Math.random().toString(36).substr(2,5);
     const chunkSize=64*1024;
@@ -496,8 +411,8 @@ function sendFiles(files){
       const chunk=file.slice(offset,offset+chunkSize);
       const reader=new FileReader();
       reader.onload=e=>{
-        const data={type:'file',transferId,name:file.name,size:file.size,chunk:e.target.result,offset,totalChunks:Math.ceil(file.size/chunkSize),chunkIndex:Math.floor(offset/chunkSize)};
-        connections.forEach(conn=>{if(conn.open)conn.send(data);});
+        const data={type:'file',transferId,name:file.name,size:file.size,chunk:Array.from(new Uint8Array(e.target.result)),offset,totalChunks:Math.ceil(file.size/chunkSize),chunkIndex:Math.floor(offset/chunkSize)};
+        dataChannel.send(JSON.stringify(data));
         offset+=chunkSize;
         transfer.progress=Math.min(100,(offset/file.size)*100);
         updateTransferProgress(transferId,transfer.progress);
@@ -513,9 +428,9 @@ function sendFiles(files){
 document.getElementById('sendTextBtn').onclick=()=>{
   const text=document.getElementById('textInput').value.trim();
   if(!text)return;
-  if(connections.length===0)return toast('Нет подключённых устройств');
+  if(!dataChannel||dataChannel.readyState!=='open')return toast('Нет соединения');
   const data={type:'text',text,timestamp:Date.now()};
-  connections.forEach(conn=>{if(conn.open)conn.send(data);});
+  dataChannel.send(JSON.stringify(data));
   document.getElementById('textInput').value='';
   toast('Текст отправлен');
 };
@@ -526,17 +441,17 @@ function receiveFile(data){
   const {transferId,name,size,chunk,chunkIndex,totalChunks}=data;
   if(!receivingFiles[transferId]){
     receivingFiles[transferId]={chunks:new Array(totalChunks),received:0,name,size,totalChunks};
-    addTransferToUI({id:transferId,name,size,progress:0,status:'receiving'},'joinTransfersList');
+    addTransferToUI({id:transferId,name,size,progress:0,status:'receiving'},'receiverTransfersList');
   }
   const rf=receivingFiles[transferId];
-  rf.chunks[chunkIndex]=chunk;
+  rf.chunks[chunkIndex]=new Uint8Array(chunk);
   rf.received++;
-  updateTransferProgress(transferId,(rf.received/rf.totalChunks)*100,'joinTransfersList');
+  updateTransferProgress(transferId,(rf.received/rf.totalChunks)*100,'receiverTransfersList');
   if(rf.received===rf.totalChunks){
     const blob=new Blob(rf.chunks);
     rf.url=URL.createObjectURL(blob);
     rf.status='complete';
-    updateTransferStatus(transferId,'complete','joinTransfersList');
+    updateTransferStatus(transferId,'complete','receiverTransfersList');
     toast('Файл получен: '+name);
   }
 }
@@ -549,7 +464,7 @@ function receiveText(data){
     <div style="margin-top:8px;padding:10px;background:var(--input);border-radius:8px;font-size:.9rem;white-space:pre-wrap;word-break:break-word">${data.text.replace(/</g,'&lt;')}</div>
     <div class="actions"><button>📋 Копировать</button></div>`;
   div.querySelector('button').onclick=()=>{navigator.clipboard.writeText(data.text);toast('Скопировано');};
-  document.getElementById('joinTransfersList').prepend(div);
+  document.getElementById('receiverTransfersList').prepend(div);
 }
 
 function addTransferToUI(transfer,listId){
@@ -587,22 +502,10 @@ function updateTransferStatus(id,status,listId='transfersList'){
 }
 
 /* ===== НАВИГАЦИЯ ===== */
-document.getElementById('copyIdBtn').onclick=()=>{
-  const id=document.getElementById('roomIdDisplay').textContent;
-  navigator.clipboard.writeText(id);
-  toast('ID скопирован!');
-};
-document.getElementById('backBtn').onclick=document.getElementById('backBtn2').onclick=()=>{
-  if(peer)peer.destroy();
-  peer=null;connections=[];
+document.getElementById('backBtn1').onclick=document.getElementById('backBtn2').onclick=()=>{
+  if(pc)pc.close();
+  pc=null;dataChannel=null;
   showScreen('home');
-  document.getElementById('transferPanel').style.display='none';
-  document.getElementById('joinTransferPanel').style.display='none';
-  document.getElementById('roomStatus').textContent='Ожидание подключений...';
-  document.getElementById('roomStatus').classList.remove('error');
-  document.getElementById('joinStatus').textContent='';
-  document.getElementById('joinStatus').classList.remove('error','success');
-  document.getElementById('qrContainer').innerHTML='';
 };
 </script>
 </body>
