@@ -49,8 +49,7 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 .home-card p{font-size:.85rem;color:var(--muted)}
 
 .qr-container{display:flex;justify-content:center;margin:20px 0}
-.qr-container img{border-radius:12px;background:#fff;padding:10px;width:220px;height:220px}
-.qr-container canvas{border-radius:12px;background:#fff;padding:10px}
+.qr-container img{border-radius:12px;background:#fff;padding:10px;max-width:100%}
 
 .copy-btn{background:var(--accent);color:#fff;border:none;padding:10px 20px;border-radius:10px;font-weight:700;cursor:pointer;margin:8px;transition:all .2s}
 .copy-btn:hover{opacity:.9;transform:translateY(-1px)}
@@ -83,11 +82,6 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 .status-msg.error{color:var(--err)}
 .status-msg.success{color:var(--ok)}
 
-.step{background:var(--input);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px}
-.step .num{display:inline-block;background:var(--accent);color:#fff;width:24px;height:24px;border-radius:50%;text-align:center;line-height:24px;font-weight:700;font-size:.85rem;margin-right:8px}
-.step h4{display:inline;font-weight:700}
-.step p{margin-top:8px;font-size:.85rem;color:var(--muted);line-height:1.5}
-
 .foot{text-align:center;font-size:.8rem;color:var(--muted);margin-top:30px}
 .foot a{color:var(--text);text-decoration:none;font-weight:700}
 .foot a:hover{color:var(--accent)}
@@ -112,13 +106,13 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
       <div class="home-grid">
         <div class="home-card" id="createRoom">
           <div class="icon">📤</div>
-          <h3>Создать комнату</h3>
-          <p>Отправитель файлов</p>
+          <h3>Отправитель</h3>
+          <p>Создать offer</p>
         </div>
         <div class="home-card" id="joinRoom">
           <div class="icon">📥</div>
-          <h3>Подключиться</h3>
-          <p>Получатель файлов</p>
+          <h3>Получатель</h3>
+          <p>Принять offer</p>
         </div>
       </div>
     </div>
@@ -126,25 +120,16 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 
   <div class="screen" id="screen-sender">
     <div class="panel">
-      <div class="panel-title">📤 Шаг 1: Создай offer</div>
-      <div class="step">
-        <span class="num">1</span>
-        <h4>Сгенерируй QR-код с offer</h4>
-        <p>Нажми кнопку ниже — появится QR-код. Отсканируй его на втором устройстве (или скопируй текст).</p>
-      </div>
-      <button class="copy-btn" id="generateOfferBtn">🔑 Сгенерировать offer</button>
+      <div class="panel-title">📤 Шаг 1: Offer создан</div>
+      <p style="color:var(--muted);margin-bottom:12px">Скопируй этот текст или покажи QR-код получателю:</p>
       <div class="qr-container" id="offerQr"></div>
-      <textarea class="sdp-area" id="offerText" placeholder="Или скопируй этот текст и передай на другое устройство..." readonly></textarea>
-      <button class="copy-btn secondary" id="copyOfferBtn" style="display:none">📋 Скопировать offer</button>
+      <textarea class="sdp-area" id="offerText" readonly></textarea>
+      <button class="copy-btn" id="copyOfferBtn">📋 Скопировать offer</button>
     </div>
 
-    <div class="panel" id="senderStep2" style="display:none">
+    <div class="panel">
       <div class="panel-title">📤 Шаг 2: Вставь answer</div>
-      <div class="step">
-        <span class="num">2</span>
-        <h4>Вставь answer от второго устройства</h4>
-        <p>На втором устройстве появится answer. Скопируй его и вставь сюда, затем нажми "Подключиться".</p>
-      </div>
+      <p style="color:var(--muted);margin-bottom:12px">Получатель создаст answer. Скопируй его и вставь сюда:</p>
       <textarea class="sdp-area" id="answerInput" placeholder="Вставь answer сюда..."></textarea>
       <button class="copy-btn" id="connectBtn">🔗 Подключиться</button>
       <button class="copy-btn secondary" id="backBtn1">← Назад</button>
@@ -169,12 +154,8 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 
   <div class="screen" id="screen-receiver">
     <div class="panel">
-      <div class="panel-title">📥 Шаг 1: Сканируй offer</div>
-      <div class="step">
-        <span class="num">1</span>
-        <h4>Вставь offer от отправителя</h4>
-        <p>Скопируй offer с первого устройства и вставь сюда, затем нажми "Принять".</p>
-      </div>
+      <div class="panel-title">📥 Шаг 1: Вставь offer</div>
+      <p style="color:var(--muted);margin-bottom:12px">Скопируй offer от отправителя и вставь сюда:</p>
       <textarea class="sdp-area" id="offerInput" placeholder="Вставь offer сюда..."></textarea>
       <button class="copy-btn" id="acceptOfferBtn">✅ Принять offer</button>
       <button class="copy-btn secondary" id="backBtn2">← Назад</button>
@@ -182,15 +163,11 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
     </div>
 
     <div class="panel" id="receiverStep2" style="display:none">
-      <div class="panel-title">📥 Шаг 2: Передай answer</div>
-      <div class="step">
-        <span class="num">2</span>
-        <h4>Передай этот answer отправителю</h4>
-        <p>Скопируй текст ниже или покажи QR-код отправителю для сканирования.</p>
-      </div>
+      <div class="panel-title">📥 Шаг 2: Answer создан</div>
+      <p style="color:var(--muted);margin-bottom:12px">Скопируй этот answer и передай отправителю:</p>
       <div class="qr-container" id="answerQr"></div>
-      <textarea class="sdp-area" id="answerText" placeholder="Answer появится здесь..." readonly></textarea>
-      <button class="copy-btn secondary" id="copyAnswerBtn" style="display:none">📋 Скопировать answer</button>
+      <textarea class="sdp-area" id="answerText" readonly></textarea>
+      <button class="copy-btn" id="copyAnswerBtn">📋 Скопировать answer</button>
     </div>
 
     <div class="panel" id="receiverTransfer" style="display:none">
@@ -235,7 +212,9 @@ function formatSize(bytes){
 /* ===== WEBRTC ===== */
 const RTC_CONFIG={
   iceServers:[
-    {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302']},
+    {urls:'stun:stun.l.google.com:19302'},
+    {urls:'stun:stun1.l.google.com:19302'},
+    {urls:'stun:stun2.l.google.com:19302'},
     {urls:'stun:stun.stunprotocol.org:3478'},
     {urls:'stun:stun.cloudflare.com:3478'}
   ]
@@ -243,47 +222,42 @@ const RTC_CONFIG={
 
 let pc=null;
 let dataChannel=null;
-let myRole=null;
 
-/* ===== SENDER (создатель) ===== */
-document.getElementById('createRoom').onclick=()=>{
+/* ===== SENDER ===== */
+document.getElementById('createRoom').onclick=async()=>{
   showScreen('sender');
-  document.getElementById('senderStep2').style.display='none';
   document.getElementById('senderTransfer').style.display='none';
-  document.getElementById('offerQr').innerHTML='';
-  document.getElementById('offerText').value='';
-  document.getElementById('copyOfferBtn').style.display='none';
-};
-
-document.getElementById('generateOfferBtn').onclick=async()=>{
+  document.getElementById('senderStatus').textContent='';
+  document.getElementById('senderStatus').className='status-msg';
+  
   pc=new RTCPeerConnection(RTC_CONFIG);
   dataChannel=pc.createDataChannel('transfer');
   setupDataChannel(dataChannel);
 
-  pc.onicecandidate=e=>{
-    if(e.candidate===null){
-      // Все ICE-кандидаты собраны — offer готов
-      const offer=pc.localDescription;
-      const offerStr=JSON.stringify(offer);
-      document.getElementById('offerText').value=offerStr;
-      document.getElementById('copyOfferBtn').style.display='inline-block';
-
-      // QR-код
-      QRCode.toDataURL(offerStr,{width:440,margin:2,color:{dark:'#000000',light:'#ffffff'}},(err,url)=>{
-        if(err){toast('QR ошибка');return;}
-        const img=document.createElement('img');
-        img.src=url;
-        document.getElementById('offerQr').innerHTML='';
-        document.getElementById('offerQr').appendChild(img);
-      });
-
-      document.getElementById('senderStep2').style.display='block';
-      toast('Offer создан! Передай его на второе устройство.');
-    }
-  };
-
   const offer=await pc.createOffer();
   await pc.setLocalDescription(offer);
+
+  // Ждём ICE-кандидаты
+  await new Promise(resolve=>{
+    if(pc.iceGatheringState==='complete')resolve();
+    else pc.onicegatheringstatechange=()=>{
+      if(pc.iceGatheringState==='complete')resolve();
+    };
+    setTimeout(resolve,3000); // Таймаут 3 сек
+  });
+
+  const offerStr=JSON.stringify(pc.localDescription);
+  document.getElementById('offerText').value=offerStr;
+
+  QRCode.toDataURL(offerStr,{width:440,margin:2,color:{dark:'#000000',light:'#ffffff'}},(err,url)=>{
+    if(err){toast('QR ошибка');return;}
+    const img=document.createElement('img');
+    img.src=url;
+    document.getElementById('offerQr').innerHTML='';
+    document.getElementById('offerQr').appendChild(img);
+  });
+
+  toast('Offer создан!');
 };
 
 document.getElementById('copyOfferBtn').onclick=()=>{
@@ -308,14 +282,13 @@ document.getElementById('connectBtn').onclick=async()=>{
   }
 };
 
-/* ===== RECEIVER (получатель) ===== */
+/* ===== RECEIVER ===== */
 document.getElementById('joinRoom').onclick=()=>{
   showScreen('receiver');
   document.getElementById('receiverStep2').style.display='none';
   document.getElementById('receiverTransfer').style.display='none';
-  document.getElementById('answerQr').innerHTML='';
-  document.getElementById('answerText').value='';
-  document.getElementById('copyAnswerBtn').style.display='none';
+  document.getElementById('receiverStatus').textContent='';
+  document.getElementById('receiverStatus').className='status-msg';
 };
 
 document.getElementById('acceptOfferBtn').onclick=async()=>{
@@ -331,31 +304,34 @@ document.getElementById('acceptOfferBtn').onclick=async()=>{
       setupDataChannel(dataChannel);
     };
 
-    pc.onicecandidate=e=>{
-      if(e.candidate===null){
-        const answer=pc.localDescription;
-        const answerStr=JSON.stringify(answer);
-        document.getElementById('answerText').value=answerStr;
-        document.getElementById('copyAnswerBtn').style.display='inline-block';
-
-        QRCode.toDataURL(answerStr,{width:440,margin:2,color:{dark:'#000000',light:'#ffffff'}},(err,url)=>{
-          if(err){toast('QR ошибка');return;}
-          const img=document.createElement('img');
-          img.src=url;
-          document.getElementById('answerQr').innerHTML='';
-          document.getElementById('answerQr').appendChild(img);
-        });
-
-        document.getElementById('receiverStep2').style.display='block';
-        document.getElementById('receiverStatus').textContent='✅ Answer создан! Передай его отправителю.';
-        document.getElementById('receiverStatus').classList.add('success');
-        toast('Answer создан!');
-      }
-    };
-
     await pc.setRemoteDescription(offer);
     const answer=await pc.createAnswer();
     await pc.setLocalDescription(answer);
+
+    // Ждём ICE-кандидаты
+    await new Promise(resolve=>{
+      if(pc.iceGatheringState==='complete')resolve();
+      else pc.onicegatheringstatechange=()=>{
+        if(pc.iceGatheringState==='complete')resolve();
+      };
+      setTimeout(resolve,3000);
+    });
+
+    const answerStr=JSON.stringify(pc.localDescription);
+    document.getElementById('answerText').value=answerStr;
+
+    QRCode.toDataURL(answerStr,{width:440,margin:2,color:{dark:'#000000',light:'#ffffff'}},(err,url)=>{
+      if(err){toast('QR ошибка');return;}
+      const img=document.createElement('img');
+      img.src=url;
+      document.getElementById('answerQr').innerHTML='';
+      document.getElementById('answerQr').appendChild(img);
+    });
+
+    document.getElementById('receiverStep2').style.display='block';
+    document.getElementById('receiverStatus').textContent='✅ Answer создан!';
+    document.getElementById('receiverStatus').classList.add('success');
+    toast('Answer создан!');
   }catch(e){
     document.getElementById('receiverStatus').textContent='❌ Ошибка: '+e.message;
     document.getElementById('receiverStatus').classList.add('error');
@@ -371,7 +347,7 @@ document.getElementById('copyAnswerBtn').onclick=()=>{
 function setupDataChannel(dc){
   dc.onopen=()=>{
     console.log('Data channel opened');
-    if(myRole==='receiver'){
+    if(document.getElementById('receiverTransfer').style.display==='none'){
       document.getElementById('receiverTransfer').style.display='block';
       toast('Соединение установлено!');
     }
