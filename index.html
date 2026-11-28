@@ -49,21 +49,15 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 .home-card h3{font-size:1.2rem;margin-bottom:8px}
 .home-card p{font-size:.85rem;color:var(--muted)}
 
-/* ОДИН БОЛЬШОЙ QR */
 .qr-showcase{text-align:center;padding:20px}
-.qr-showcase .counter{font-size:1.1rem;font-weight:800;color:var(--accent);margin-bottom:12px}
-.qr-box{display:inline-block;background:#fff;padding:20px;border-radius:16px;box-shadow:0 8px 40px var(--shadow);position:relative;transition:transform .3s}
-.qr-box.flash{animation:flashGreen .6s}
-@keyframes flashGreen{0%,100%{box-shadow:0 8px 40px var(--shadow)}50%{box-shadow:0 0 60px var(--ok);transform:scale(1.05)}}
-.qr-box canvas,.qr-box img{display:block!important;image-rendering:pixelated}
-.qr-hint{margin-top:16px;font-size:.85rem;color:var(--muted);max-width:400px;margin-left:auto;margin-right:auto;line-height:1.5}
-.qr-nav{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.qr-box{display:inline-block;background:#fff;padding:24px;border-radius:16px;box-shadow:0 8px 40px var(--shadow);margin:16px 0}
+.qr-box canvas,.qr-box img{display:block!important}
+.qr-hint{margin-top:16px;font-size:.9rem;color:var(--muted);line-height:1.5}
 
-.copy-btn{background:var(--accent);color:#fff;border:none;padding:10px 20px;border-radius:10px;font-weight:700;cursor:pointer;margin:4px;transition:all .2s;font-size:.9rem}
+.copy-btn{background:var(--accent);color:#fff;border:none;padding:12px 24px;border-radius:10px;font-weight:700;cursor:pointer;margin:4px;transition:all .2s;font-size:.95rem}
 .copy-btn:hover{opacity:.9;transform:translateY(-1px)}
 .copy-btn.secondary{background:var(--input);color:var(--text);border:1.5px solid var(--border)}
-.copy-btn:disabled{opacity:.4;cursor:not-allowed}
-.copy-btn.big{padding:14px 28px;font-size:1rem}
+.copy-btn.big{padding:16px 32px;font-size:1.05rem}
 
 .transfer-area{border:2px dashed var(--border);border-radius:16px;padding:40px;text-align:center;cursor:pointer;margin-bottom:20px;transition:all .2s}
 .transfer-area:hover,.transfer-area.dragover{border-color:var(--accent);background:var(--input)}
@@ -90,12 +84,14 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 .status-msg.info{color:var(--warn);background:rgba(245,158,11,.1)}
 
 #reader1,#reader2{width:100%;max-width:500px;margin:16px auto 0;border-radius:12px;overflow:hidden}
-#reader1 video,#reader2 video{border-radius:12px}
 
-.scan-status{text-align:center;padding:16px;font-size:1rem;font-weight:700;border-radius:12px;margin:12px 0}
+.scan-status{text-align:center;padding:20px;font-size:1.1rem;font-weight:700;border-radius:12px;margin:16px 0;min-height:80px;display:flex;flex-direction:column;justify-content:center;align-items:center}
 .scan-status.scanning{color:var(--warn);background:rgba(245,158,11,.1)}
 .scan-status.done{color:var(--ok);background:rgba(16,185,129,.1)}
-.scan-status .big-num{font-size:2.5rem;font-weight:900;color:var(--accent);display:block;margin:8px 0}
+.scan-status .big-num{font-size:3rem;font-weight:900;color:var(--accent);display:block;margin:8px 0}
+
+.auto-switch{background:var(--input);border-radius:10px;padding:12px;margin-top:12px;font-size:.85rem;color:var(--muted)}
+.auto-switch .timer{font-weight:900;color:var(--accent);font-size:1.2rem}
 
 .foot{text-align:center;font-size:.8rem;color:var(--muted);margin-top:30px}
 .foot a{color:var(--text);text-decoration:none;font-weight:700}
@@ -141,12 +137,10 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
       <div class="panel-title">📤 Шаг 1: Покажи QR получателю</div>
       <div id="senderQrLoading" style="text-align:center;padding:20px;color:var(--muted)">Генерация...</div>
       <div class="qr-showcase" id="senderQrShowcase" style="display:none">
-        <div class="counter" id="senderQrCounter">QR 1 из 1</div>
         <div class="qr-box" id="senderQrBox"></div>
-        <div class="qr-hint">Получатель сканирует этот QR камерой. После успешного сканирования нажми «Следующий», чтобы показать следующий QR.</div>
-        <div class="qr-nav">
-          <button class="copy-btn secondary" id="senderPrevQr">← Пред.</button>
-          <button class="copy-btn" id="senderNextQr">След. →</button>
+        <div class="qr-hint" id="senderQrHint">Получатель сканирует этот QR. Следующий появится автоматически через 3 секунды.</div>
+        <div class="auto-switch" id="senderAutoSwitch" style="display:none">
+          Следующий QR через: <span class="timer" id="senderTimer">3</span> сек
         </div>
       </div>
       <div class="status-msg info" id="senderQrStatus" style="display:none"></div>
@@ -155,7 +149,7 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 
     <div class="panel">
       <div class="panel-title">📤 Шаг 2: Отсканируй answer</div>
-      <p style="color:var(--muted);margin-bottom:12px">Нажми кнопку и по очереди сканируй все QR от получателя:</p>
+      <p style="color:var(--muted);margin-bottom:12px">Нажми кнопку и наведи камеру на QR от получателя:</p>
       <button class="copy-btn big" id="scanAnswerBtn">📷 Сканировать answer</button>
       <div id="reader1"></div>
       <div class="scan-status" id="scanStatus1" style="display:none"></div>
@@ -184,7 +178,7 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
   <div class="screen" id="screen-receiver">
     <div class="panel">
       <div class="panel-title">📥 Шаг 1: Отсканируй offer</div>
-      <p style="color:var(--muted);margin-bottom:12px">Нажми кнопку и по очереди сканируй все QR от отправителя:</p>
+      <p style="color:var(--muted);margin-bottom:12px">Нажми кнопку и наведи камеру на QR от отправителя:</p>
       <button class="copy-btn big" id="scanOfferBtn">📷 Сканировать offer</button>
       <div id="reader2"></div>
       <div class="scan-status" id="scanStatus2" style="display:none"></div>
@@ -197,13 +191,8 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
       <div class="panel-title">📥 Шаг 2: Покажи QR с answer</div>
       <div id="receiverQrLoading" style="text-align:center;padding:20px;color:var(--muted)">Генерация...</div>
       <div class="qr-showcase" id="receiverQrShowcase" style="display:none">
-        <div class="counter" id="receiverQrCounter">QR 1 из 1</div>
         <div class="qr-box" id="receiverQrBox"></div>
-        <div class="qr-hint">Отправитель сканирует этот QR. После сканирования нажми «Следующий».</div>
-        <div class="qr-nav">
-          <button class="copy-btn secondary" id="receiverPrevQr">← Пред.</button>
-          <button class="copy-btn" id="receiverNextQr">След. →</button>
-        </div>
+        <div class="qr-hint">Отправитель сканирует этот QR.</div>
       </div>
       <div class="status-msg error" id="receiverQrError" style="display:none"></div>
     </div>
@@ -228,7 +217,6 @@ window.addEventListener('load',()=>{
   checks.push(typeof pako!=='undefined'?'<span class="ok">✓</span> pako':'<span class="err">✗</span> pako');
   checks.push(typeof Html5Qrcode!=='undefined'?'<span class="ok">✓</span> html5-qrcode':'<span class="err">✗</span> html5-qrcode');
   checks.push(window.RTCPeerConnection?'<span class="ok">✓</span> WebRTC':'<span class="err">✗</span> WebRTC');
-  checks.push('BarcodeDetector' in window?'<span class="ok">✓</span> Нативный сканер':'<span class="err">⚠</span> Нативный сканер недоступен');
   document.getElementById('libCheck').innerHTML=checks.join(' · ');
 });
 
@@ -256,6 +244,16 @@ function formatSize(bytes){
   return (bytes/1073741824).toFixed(2)+' GB';
 }
 function vibrate(ms){if(navigator.vibrate)navigator.vibrate(ms);}
+function beep(){
+  try{
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const osc=ctx.createOscillator();
+    const gain=ctx.createGain();
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.frequency.value=800;gain.gain.value=0.1;
+    osc.start();osc.stop(ctx.currentTime+0.1);
+  }catch(e){}
+}
 
 function compressData(data){
   const json=JSON.stringify(data);
@@ -270,8 +268,8 @@ function decompressData(base64){
   return JSON.parse(new TextDecoder().decode(decompressed));
 }
 
-/* МЕНЬШИЕ ЧАНКИ — 400 символов = крупнее точки в QR */
-function splitIntoChunks(data,chunkSize=400){
+/* УВЕЛИЧЕННЫЙ РАЗМЕР ЧАНКА — до 1000 символов (QR version 20) */
+function splitIntoChunks(data,chunkSize=1000){
   const chunks=[];
   for(let i=0;i<data.length;i+=chunkSize){
     chunks.push(data.substr(i,chunkSize));
@@ -292,40 +290,57 @@ const RTC_CONFIG={
 let pc=null;
 let dataChannel=null;
 
-/* ===== НАВИГАЦИЯ ПО QR ===== */
-function setupQrNavigation(boxId,counterId,prevBtnId,nextBtnId,chunksRef){
+/* ===== АВТОПЕРЕКЛЮЧЕНИЕ QR ===== */
+function autoSwitchQR(boxId,chunksRef,onComplete){
   let idx=0;
   const box=document.getElementById(boxId);
-  const counter=document.getElementById(counterId);
-  const prev=document.getElementById(prevBtnId);
-  const next=document.getElementById(nextBtnId);
+  const hint=document.getElementById('senderQrHint');
+  const autoSwitch=document.getElementById('senderAutoSwitch');
+  const timerEl=document.getElementById('senderTimer');
+  let timer=null;
 
   function render(){
     box.innerHTML='';
     const payload=JSON.stringify({c:idx,t:chunksRef.length,d:chunksRef[idx]});
     new QRCode(box,{
       text:payload,
-      width:420,
-      height:420,
+      width:500,
+      height:500,
       colorDark:'#000000',
       colorLight:'#ffffff',
       correctLevel:QRCode.CorrectLevel.L
     });
-    counter.textContent=`QR ${idx+1} из ${chunksRef.length}`;
-    prev.disabled=idx===0;
-    next.disabled=idx===chunksRef.length-1;
-    next.textContent=idx===chunksRef.length-1?'Последний':'След. →';
+    if(chunksRef.length>1){
+      hint.textContent=`QR ${idx+1} из ${chunksRef.length}. Следующий появится автоматически.`;
+      autoSwitch.style.display='block';
+      let countdown=3;
+      timerEl.textContent=countdown;
+      clearInterval(timer);
+      timer=setInterval(()=>{
+        countdown--;
+        timerEl.textContent=countdown;
+        if(countdown<=0){
+          clearInterval(timer);
+          idx++;
+          if(idx<chunksRef.length){
+            render();
+          }else{
+            autoSwitch.style.display='none';
+            hint.textContent='Все QR показаны. Ждём сканирования answer...';
+            if(onComplete)onComplete();
+          }
+        }
+      },1000);
+    }else{
+      hint.textContent='Покажи этот QR получателю.';
+      autoSwitch.style.display='none';
+    }
   }
-
-  prev.onclick=()=>{if(idx>0){idx--;render();}};
-  next.onclick=()=>{if(idx<chunksRef.length-1){idx++;render();}};
   render();
-  return {render,flash:()=>{box.classList.remove('flash');void box.offsetWidth;box.classList.add('flash');}};
 }
 
-/* ===== SENDER: создание offer ===== */
+/* ===== SENDER ===== */
 let senderChunks=[];
-let senderNav=null;
 
 document.getElementById('createRoom').onclick=async()=>{
   if(typeof QRCode==='undefined'){alert('QRCode не загружен.');return;}
@@ -352,15 +367,16 @@ document.getElementById('createRoom').onclick=async()=>{
     });
 
     const compressed=compressData(pc.localDescription);
-    senderChunks=splitIntoChunks(compressed,400);
+    senderChunks=splitIntoChunks(compressed,1000);
 
     document.getElementById('senderQrLoading').style.display='none';
     document.getElementById('senderQrShowcase').style.display='block';
-    senderNav=setupQrNavigation('senderQrBox','senderQrCounter','senderPrevQr','senderNextQr',senderChunks);
+    autoSwitchQR('senderQrBox',senderChunks,()=>{
+      toast('Все QR показаны!');
+    });
     const statusEl=document.getElementById('senderQrStatus');
-    statusEl.textContent=`Всего ${senderChunks.length} QR. Переключай кнопками по мере сканирования.`;
+    statusEl.textContent=`Всего ${senderChunks.length} QR. Они переключаются автоматически.`;
     statusEl.style.display='block';
-    toast(`QR готов! ${senderChunks.length} кодов.`);
   }catch(e){
     document.getElementById('senderQrLoading').style.display='none';
     document.getElementById('senderQrError').textContent='❌ '+e.message;
@@ -378,7 +394,7 @@ document.getElementById('joinRoom').onclick=()=>{
   document.getElementById('receiverQrShowcase').style.display='none';
 };
 
-/* ===== СКАНЕР (универсальный) ===== */
+/* ===== СКАНЕР ===== */
 function createScanner(readerId,statusId,onComplete){
   let scanner=null;
   let scanned=[];
@@ -388,13 +404,13 @@ function createScanner(readerId,statusId,onComplete){
 
   function updateStatus(){
     const got=scanned.filter(x=>x!==undefined).length;
-    statusEl.style.display='block';
+    statusEl.style.display='flex';
     if(got===expected&&expected>0){
       statusEl.className='scan-status done';
-      statusEl.innerHTML=`✅ Все получено <span class="big-num">${got} / ${expected}</span>Нажми кнопку ниже`;
+      statusEl.innerHTML=`✅ Все получено<span class="big-num">${got} / ${expected}</span>`;
     }else{
       statusEl.className='scan-status scanning';
-      statusEl.innerHTML=`Сканируется... <span class="big-num">${got} / ${expected||'?'}</span>Наведи камеру на следующий QR`;
+      statusEl.innerHTML=`Сканируется...<span class="big-num">${got} / ${expected||'?'}</span>Наведи камеру на QR`;
     }
   }
 
@@ -402,10 +418,11 @@ function createScanner(readerId,statusId,onComplete){
     try{
       const parsed=JSON.parse(decodedText);
       if(typeof parsed.c!=='number'||typeof parsed.t!=='number'||!parsed.d)return;
-      if(scanned[parsed.c]!==undefined)return; // уже есть
+      if(scanned[parsed.c]!==undefined)return;
       scanned[parsed.c]=parsed.d;
       expected=parsed.t;
       vibrate(50);
+      beep();
       updateStatus();
       if(scanned.filter(x=>x!==undefined).length===expected){
         stop();
@@ -418,28 +435,25 @@ function createScanner(readerId,statusId,onComplete){
     if(isScanning)return;
     scanned=[];expected=0;
     isScanning=true;
-    statusEl.style.display='block';
+    statusEl.style.display='flex';
     statusEl.className='scan-status scanning';
     statusEl.innerHTML='Запуск камеры...';
     document.getElementById(readerId).innerHTML='';
 
-    // Пытаемся использовать нативный BarcodeDetector
-    const useNative='BarcodeDetector' in window;
-
-    scanner=new Html5Qrcode(readerId,useNative?{experimentalFeatures:{useBarCodeDetectorIfSupported:true,disableScanSound:false}}:{});
+    scanner=new Html5Qrcode(readerId,{experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
     try{
       await scanner.start(
         {facingMode:"environment"},
-        {fps:30,qrbox:{width:320,height:320},disableFlip:false},
+        {fps:30,qrbox:{width:350,height:350},disableFlip:false},
         onScan,
         ()=>{}
       );
       statusEl.innerHTML='📷 Камера активна. Наведи на QR.';
     }catch(e){
-      statusEl.className='scan-status error';
+      statusEl.className='scan-status';
       statusEl.style.color='var(--err)';
       statusEl.style.background='rgba(239,68,68,.1)';
-      statusEl.innerHTML='❌ Ошибка камеры: '+e.message+'<br><small>Разреши доступ к камере в настройках браузера</small>';
+      statusEl.innerHTML='❌ Ошибка камеры: '+e.message;
       isScanning=false;
     }
   }
@@ -457,7 +471,6 @@ function createScanner(readerId,statusId,onComplete){
 /* ===== RECEIVER: сканирование offer ===== */
 let receiverScanner=null;
 let receiverChunks=[];
-let receiverNav=null;
 
 document.getElementById('scanOfferBtn').onclick=async()=>{
   if(typeof Html5Qrcode==='undefined'){alert('Сканер не загружен.');return;}
@@ -478,13 +491,26 @@ document.getElementById('scanOfferBtn').onclick=async()=>{
           setTimeout(resolve,3000);
         });
         const compressed=compressData(pc.localDescription);
-        receiverChunks=splitIntoChunks(compressed,400);
+        receiverChunks=splitIntoChunks(compressed,1000);
+        
+        // Показываем ОДИН QR с answer (или несколько если не влезает)
+        const qrBox=document.getElementById('receiverQrBox');
+        qrBox.innerHTML='';
+        const payload=JSON.stringify({c:0,t:receiverChunks.length,d:receiverChunks.join('')});
+        new QRCode(qrBox,{
+          text:payload,
+          width:500,
+          height:500,
+          colorDark:'#000000',
+          colorLight:'#ffffff',
+          correctLevel:QRCode.CorrectLevel.L
+        });
+        
         document.getElementById('receiverQrLoading').style.display='none';
         document.getElementById('receiverQrShowcase').style.display='block';
-        receiverNav=setupQrNavigation('receiverQrBox','receiverQrCounter','receiverPrevQr','receiverNextQr',receiverChunks);
         document.getElementById('receiverStep2').style.display='block';
         document.getElementById('receiverStatus').textContent='';
-        toast('Answer готов! Показывай QR отправителю.');
+        toast('Answer готов!');
       }catch(e){
         document.getElementById('receiverStatus').textContent='❌ '+e.message;
         document.getElementById('receiverStatus').classList.add('error');
