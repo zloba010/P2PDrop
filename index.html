@@ -4,9 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>P2P Drop · Kizamia</title>
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<!-- Надёжные CDN с fallback -->
+<script src="https://unpkg.com/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script src="https://unpkg.com/pako@2.1.0/dist/pako.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
 :root{
   --bg:#f4ebd9;--text:#3e2723;--accent:#ff1744;--panel:rgba(244,235,217,.95);
@@ -89,8 +90,7 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 .scan-progress .big{font-size:2rem;font-weight:900;color:var(--accent);margin:8px 0}
 .scan-progress .lbl{font-size:.85rem;color:var(--muted)}
 
-#reader{width:100%;max-width:500px;margin:0 auto;border-radius:12px;overflow:hidden}
-#reader video{border-radius:12px}
+#reader1,#reader2{width:100%;max-width:500px;margin:16px auto 0;border-radius:12px;overflow:hidden}
 
 .foot{text-align:center;font-size:.8rem;color:var(--muted);margin-top:30px}
 .foot a{color:var(--text);text-decoration:none;font-weight:700}
@@ -99,10 +99,9 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--accent);color:#fff;padding:12px 24px;border-radius:12px;font-weight:700;opacity:0;transition:all .3s;z-index:999;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-.diag{background:var(--input);border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:12px;font-size:.8rem;font-family:ui-monospace,monospace;max-height:150px;overflow-y:auto}
-.diag .line{margin-bottom:4px;color:var(--muted)}
-.diag .line.ok{color:var(--ok)}
-.diag .line.err{color:var(--err)}
+.lib-check{background:var(--input);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:16px;font-size:.85rem}
+.lib-check .ok{color:var(--ok);font-weight:700}
+.lib-check .err{color:var(--err);font-weight:700}
 </style>
 </head>
 <body data-theme="light">
@@ -118,6 +117,7 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
   <div class="screen on" id="screen-home">
     <div class="panel">
       <div class="panel-title">🚀 Начать передачу</div>
+      <div id="libCheck" class="lib-check"></div>
       <div class="home-grid">
         <div class="home-card" id="createRoom">
           <div class="icon">📤</div>
@@ -130,24 +130,23 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
           <p>Сканировать offer</p>
         </div>
       </div>
-      <div class="diag" id="homeDiag"></div>
     </div>
   </div>
 
-  <!-- SENDER -->
   <div class="screen" id="screen-sender">
     <div class="panel">
       <div class="panel-title">📤 Шаг 1: Покажи QR получателю</div>
       <div id="senderQrLoading" style="text-align:center;padding:20px;color:var(--muted)">Генерация QR...</div>
       <div class="qr-grid" id="offerQrGrid" style="display:none"></div>
       <div class="status-msg info" id="senderQrStatus" style="display:none"></div>
+      <div class="status-msg error" id="senderQrError" style="display:none"></div>
     </div>
 
     <div class="panel">
       <div class="panel-title">📤 Шаг 2: Отсканируй answer</div>
       <p style="color:var(--muted);margin-bottom:12px">Нажми кнопку и отсканируй QR с answer от получателя:</p>
       <button class="copy-btn" id="scanAnswerBtn">📷 Сканировать answer</button>
-      <div id="reader1" style="margin-top:16px"></div>
+      <div id="reader1"></div>
       <div class="scan-progress" id="scanProgress1" style="display:none">
         <div class="lbl">Отсканировано</div>
         <div class="big" id="scanCount1">0 / 0</div>
@@ -174,13 +173,12 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
     </div>
   </div>
 
-  <!-- RECEIVER -->
   <div class="screen" id="screen-receiver">
     <div class="panel">
       <div class="panel-title">📥 Шаг 1: Отсканируй offer</div>
       <p style="color:var(--muted);margin-bottom:12px">Нажми кнопку и отсканируй все QR от отправителя:</p>
       <button class="copy-btn" id="scanOfferBtn">📷 Сканировать offer</button>
-      <div id="reader2" style="margin-top:16px"></div>
+      <div id="reader2"></div>
       <div class="scan-progress" id="scanProgress2" style="display:none">
         <div class="lbl">Отсканировано</div>
         <div class="big" id="scanCount2">0 / 0</div>
@@ -196,6 +194,7 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
       <div id="receiverQrLoading" style="text-align:center;padding:20px;color:var(--muted)">Генерация QR...</div>
       <div class="qr-grid" id="answerQrGrid" style="display:none"></div>
       <div class="status-msg info" id="receiverQrStatus" style="display:none"></div>
+      <div class="status-msg error" id="receiverQrError" style="display:none"></div>
     </div>
 
     <div class="panel" id="receiverTransfer" style="display:none">
@@ -213,6 +212,16 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 <div class="toast" id="toast"></div>
 
 <script>
+/* ===== ПРОВЕРКА БИБЛИОТЕК ===== */
+window.addEventListener('load',()=>{
+  const checks=[];
+  checks.push(typeof QRCode!=='undefined'?'<span class="ok">✓</span> QRCode':'<span class="err">✗</span> QRCode (не загружена)');
+  checks.push(typeof pako!=='undefined'?'<span class="ok">✓</span> pako':'<span class="err">✗</span> pako (не загружен)');
+  checks.push(typeof Html5Qrcode!=='undefined'?'<span class="ok">✓</span> html5-qrcode':'<span class="err">✗</span> html5-qrcode (не загружен)');
+  checks.push(window.RTCPeerConnection?'<span class="ok">✓</span> WebRTC':'<span class="err">✗</span> WebRTC (не поддерживается)');
+  document.getElementById('libCheck').innerHTML=checks.join(' · ');
+});
+
 /* ===== ТЕМЫ ===== */
 const TH=['light','dark','glass'],TI=['☀️','🌙','💎'];
 let ti=Math.max(0,TH.indexOf(localStorage.getItem('p2pDropTheme')||'light'));
@@ -236,15 +245,6 @@ function formatSize(bytes){
   if(bytes<1073741824)return (bytes/1048576).toFixed(1)+' MB';
   return (bytes/1073741824).toFixed(2)+' GB';
 }
-function diag(targetId,msg,type='info'){
-  const el=document.getElementById(targetId);
-  if(!el)return;
-  const line=document.createElement('div');
-  line.className='line '+type;
-  line.textContent=`[${new Date().toLocaleTimeString('ru-RU')}] ${msg}`;
-  el.appendChild(line);
-  el.scrollTop=el.scrollHeight;
-}
 
 /* Сжатие/распаковка */
 function compressData(data){
@@ -260,7 +260,6 @@ function decompressData(base64){
   return JSON.parse(new TextDecoder().decode(decompressed));
 }
 
-/* Разбиение на чанки — 700 символов для надёжного QR */
 function splitIntoChunks(data,chunkSize=700){
   const chunks=[];
   for(let i=0;i<data.length;i+=chunkSize){
@@ -268,18 +267,6 @@ function splitIntoChunks(data,chunkSize=700){
   }
   return chunks;
 }
-
-/* ===== ПРОВЕРКА БИБЛИОТЕК ===== */
-window.addEventListener('load',()=>{
-  if(typeof QRCode==='undefined')diag('homeDiag','❌ QRCode не загружен','err');
-  else diag('homeDiag','✓ QRCode загружен','ok');
-  if(typeof pako==='undefined')diag('homeDiag','❌ pako не загружен','err');
-  else diag('homeDiag','✓ pako загружен','ok');
-  if(typeof Html5Qrcode==='undefined')diag('homeDiag','❌ html5-qrcode не загружен','err');
-  else diag('homeDiag','✓ html5-qrcode загружен','ok');
-  if(!window.RTCPeerConnection)diag('homeDiag','❌ WebRTC не поддерживается','err');
-  else diag('homeDiag','✓ WebRTC поддерживается','ok');
-});
 
 /* ===== WEBRTC ===== */
 const RTC_CONFIG={
@@ -295,8 +282,12 @@ const RTC_CONFIG={
 let pc=null;
 let dataChannel=null;
 
-/* ===== SENDER: создание offer ===== */
+/* ===== SENDER ===== */
 document.getElementById('createRoom').onclick=async()=>{
+  if(typeof QRCode==='undefined'){
+    alert('Библиотека QRCode не загрузилась. Проверь интернет и обнови страницу.');
+    return;
+  }
   showScreen('sender');
   document.getElementById('senderTransfer').style.display='none';
   document.getElementById('senderStatus').textContent='';
@@ -304,6 +295,7 @@ document.getElementById('createRoom').onclick=async()=>{
   document.getElementById('senderQrLoading').style.display='block';
   document.getElementById('offerQrGrid').style.display='none';
   document.getElementById('senderQrStatus').style.display='none';
+  document.getElementById('senderQrError').style.display='none';
 
   try{
     pc=new RTCPeerConnection(RTC_CONFIG);
@@ -332,10 +324,7 @@ document.getElementById('createRoom').onclick=async()=>{
       const payload=JSON.stringify({c:i,t:chunks.length,d:chunks[i]});
       await new Promise((resolve,reject)=>{
         QRCode.toDataURL(payload,{
-          width:300,
-          margin:1,
-          color:{dark:'#000000',light:'#ffffff'},
-          errorCorrectionLevel:'L'
+          width:300,margin:1,color:{dark:'#000000',light:'#ffffff'},errorCorrectionLevel:'L'
         },(err,url)=>{
           if(err){reject(err);return;}
           const div=document.createElement('div');
@@ -355,13 +344,17 @@ document.getElementById('createRoom').onclick=async()=>{
     toast(`QR создан! ${chunks.length} кодов.`);
   }catch(e){
     document.getElementById('senderQrLoading').style.display='none';
-    document.getElementById('senderStatus').textContent='❌ Ошибка: '+e.message;
-    document.getElementById('senderStatus').classList.add('error');
+    document.getElementById('senderQrError').textContent='❌ Ошибка генерации QR: '+e.message;
+    document.getElementById('senderQrError').style.display='block';
   }
 };
 
-/* ===== RECEIVER: сканирование offer ===== */
+/* ===== RECEIVER ===== */
 document.getElementById('joinRoom').onclick=()=>{
+  if(typeof Html5Qrcode==='undefined'){
+    alert('Библиотека сканера QR не загрузилась. Проверь интернет и обнови страницу.');
+    return;
+  }
   showScreen('receiver');
   document.getElementById('receiverStep2').style.display='none';
   document.getElementById('receiverTransfer').style.display='none';
@@ -402,9 +395,7 @@ document.getElementById('scanOfferBtn').onclick=async()=>{
 function onScanSuccess1(decodedText){
   try{
     const parsed=JSON.parse(decodedText);
-    if(typeof parsed.c!=='number'||typeof parsed.t!=='number'||!parsed.d){
-      return; // не наш формат
-    }
+    if(typeof parsed.c!=='number'||typeof parsed.t!=='number'||!parsed.d)return;
     scannedChunks1[parsed.c]=parsed.d;
     expectedTotal1=parsed.t;
     const scanned=scannedChunks1.filter(x=>x!==undefined).length;
@@ -423,6 +414,10 @@ function onScanSuccess1(decodedText){
 }
 
 document.getElementById('acceptOfferBtn').onclick=async()=>{
+  if(typeof QRCode==='undefined'){
+    alert('Библиотека QRCode не загрузилась.');
+    return;
+  }
   try{
     const fullData=scannedChunks1.join('');
     const offer=decompressData(fullData);
@@ -476,8 +471,8 @@ document.getElementById('acceptOfferBtn').onclick=async()=>{
     document.getElementById('receiverStep2').style.display='block';
     toast('Answer создан!');
   }catch(e){
-    document.getElementById('receiverStatus').textContent='❌ Ошибка: '+e.message;
-    document.getElementById('receiverStatus').classList.add('error');
+    document.getElementById('receiverQrError').textContent='❌ Ошибка: '+e.message;
+    document.getElementById('receiverQrError').style.display='block';
   }
 };
 
