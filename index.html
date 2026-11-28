@@ -43,14 +43,12 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 .panel{background:var(--panel);border:var(--glass-border);border-radius:20px;padding:24px;backdrop-filter:var(--blur);box-shadow:0 8px 30px var(--shadow);margin-bottom:20px}
 .panel-title{font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:16px;display:flex;align-items:center;gap:8px}
 
-/* Fingerprint */
 .fp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
 .fp-card{background:var(--input);border:1px solid var(--border);border-radius:12px;padding:16px}
 .fp-card h4{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
 .fp-card .val{font-size:1rem;font-weight:700;word-break:break-all}
 .fp-card .val.mono{font-family:ui-monospace,monospace;font-size:.85rem}
 
-/* Sherlock */
 .search-row{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
 .search-input{flex:1;min-width:250px;background:var(--input);border:1.5px solid var(--border);border-radius:12px;padding:12px 16px;color:var(--text);font-size:1rem;outline:none}
 .search-input:focus{border-color:var(--accent)}
@@ -104,7 +102,6 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
     <button class="tab-btn" data-tab="sherlock">🕵️ Sherlock</button>
   </div>
 
-  <!-- FINGERPRINT TAB -->
   <div class="tab on" id="tab-fp">
     <div class="panel">
       <div class="panel-title">🖥️ Информация о браузере и устройстве</div>
@@ -120,7 +117,6 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
     </div>
   </div>
 
-  <!-- SHERLOCK TAB -->
   <div class="tab" id="tab-sherlock">
     <div class="panel">
       <div class="panel-title">🕵️ Поиск профилей по никнейму</div>
@@ -158,8 +154,6 @@ document.querySelectorAll('.tab-btn').forEach(btn=>{
 /* ===== FINGERPRINT ===== */
 function collectFingerprint(){
   const data={};
-  
-  // Базовая информация
   data['User Agent']=navigator.userAgent;
   data['Платформа']=navigator.platform;
   data['Язык']=navigator.language;
@@ -168,20 +162,15 @@ function collectFingerprint(){
   data['Время UTC offset']=new Date().getTimezoneOffset()/-60+' ч';
   data['Cookies включены']=navigator.cookieEnabled?'Да':'Нет';
   data['Do Not Track']=navigator.doNotTrack==='1'?'Включён':'Выключен';
-  
-  // Экран
   data['Разрешение экрана']=screen.width+'×'+screen.height;
   data['Размер окна']=window.innerWidth+'×'+window.innerHeight;
   data['Глубина цвета']=screen.colorDepth+' бит';
   data['Pixel Ratio']=window.devicePixelRatio+'x';
   data['Ориентация']=screen.orientation?screen.orientation.type:'—';
-  
-  // Железо
   data['CPU ядер']=navigator.hardwareConcurrency||'—';
   data['RAM (прибл.)']=navigator.deviceMemory?navigator.deviceMemory+' GB':'—';
   data['Touch points']=navigator.maxTouchPoints||0;
   data['Online']=navigator.onLine?'Да':'Нет';
-  
   return data;
 }
 
@@ -189,11 +178,9 @@ function getGPUInfo(){
   const canvas=document.createElement('canvas');
   const gl=canvas.getContext('webgl')||canvas.getContext('experimental-webgl');
   if(!gl)return{'WebGL':'Не поддерживается'};
-  
   const debugInfo=gl.getExtension('WEBGL_debug_renderer_info');
   const vendor=debugInfo?gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL):'—';
   const renderer=debugInfo?gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL):'—';
-  
   return{
     'WebGL версия':gl.getParameter(gl.VERSION),
     'GLSL версия':gl.getParameter(gl.SHADING_LANGUAGE_VERSION),
@@ -206,8 +193,6 @@ function getGPUInfo(){
 
 async function getNetworkInfo(){
   const data={};
-  
-  // Сеть
   const conn=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
   if(conn){
     data['Тип соединения']=conn.effectiveType||'—';
@@ -217,8 +202,6 @@ async function getNetworkInfo(){
   }else{
     data['Network API']='Не поддерживается';
   }
-  
-  // Батарея
   if(navigator.getBattery){
     try{
       const battery=await navigator.getBattery();
@@ -232,22 +215,18 @@ async function getNetworkInfo(){
   }else{
     data['Battery API']='Не поддерживается';
   }
-  
   return data;
 }
 
 function renderFingerprint(){
   const fp=collectFingerprint();
   const gpu=getGPUInfo();
-  
   document.getElementById('fpGrid').innerHTML=Object.entries(fp).map(([k,v])=>`
     <div class="fp-card"><h4>${k}</h4><div class="val mono">${v}</div></div>
   `).join('');
-  
   document.getElementById('gpuGrid').innerHTML=Object.entries(gpu).map(([k,v])=>`
     <div class="fp-card"><h4>${k}</h4><div class="val mono">${v}</div></div>
   `).join('');
-  
   getNetworkInfo().then(net=>{
     document.getElementById('netGrid').innerHTML=Object.entries(net).map(([k,v])=>`
       <div class="fp-card"><h4>${k}</h4><div class="val">${v}</div></div>
@@ -256,8 +235,8 @@ function renderFingerprint(){
 }
 
 /* ===== SHERLOCK ===== */
-// ⚠️ ЗАМЕНИ НА URL СВОЕГО CLOUDFLARE WORKER
-const WORKER_URL='https://sherlock-worker.skillstarika.workers.dev/';
+// ⚠️ ЗАМЕНИ ЭТОТ URL НА СВОЙ CLOUDFLARE WORKER
+const WORKER_URL='https://sherlock-worker.твой-аккаунт.workers.dev';
 
 document.getElementById('searchBtn').onclick=async()=>{
   const username=document.getElementById('usernameInput').value.trim();
@@ -279,9 +258,6 @@ document.getElementById('searchBtn').onclick=async()=>{
     const data=await res.json();
     
     if(data.error)throw new Error(data.error);
-    
-    const found=data.results.filter(r=>r.exists);
-    const notFound=data.results.filter(r=>!r.exists);
     
     document.getElementById('sherlockResults').innerHTML=`
       <div class="stats">
@@ -306,7 +282,7 @@ document.getElementById('searchBtn').onclick=async()=>{
     document.getElementById('sherlockResults').innerHTML=`
       <div style="text-align:center;padding:40px;color:var(--err)">
         ⚠️ Ошибка: ${e.message}<br>
-        <small style="color:var(--muted)">Проверь URL Cloudflare Worker в коде</small>
+        <small style="color:var(--muted)">Проверь URL Cloudflare Worker в коде (строка WORKER_URL)</small>
       </div>
     `;
   }
