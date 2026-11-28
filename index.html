@@ -12,7 +12,7 @@
   --bg:#f4ebd9;--text:#3e2723;--accent:#ff1744;--panel:rgba(244,235,217,.95);
   --input:rgba(255,255,255,.6);--border:#3e2723;--blur:none;--glass-border:2px solid transparent;
   --shadow:rgba(0,0,0,.1);--muted:rgba(62,39,35,.55);
-  --ok:#10b981;--warn:#f59e0b;--err:#ef4444;
+  --ok:#10b981;--warn:#f59e0b;--err:#ef4444;--info:#3b82f6;
 }
 [data-theme="dark"]{
   --bg:#1a1209;--text:#e6d5c3;--accent:#ffeb3b;--panel:rgba(38,26,18,.92);
@@ -49,6 +49,17 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 .home-card h3{font-size:1.2rem;margin-bottom:8px}
 .home-card p{font-size:.85rem;color:var(--muted)}
 
+/* СОХРАНЁННЫЕ УСТРОЙСТВА */
+.paired-list{margin-top:16px}
+.paired-item{background:var(--input);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;transition:all .2s}
+.paired-item:hover{border-color:var(--accent)}
+.paired-info{flex:1}
+.paired-name{font-weight:700;font-size:.95rem}
+.paired-meta{font-size:.75rem;color:var(--muted);margin-top:4px}
+.paired-actions{display:flex;gap:8px}
+.paired-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1.2rem;padding:4px 8px}
+.paired-del:hover{color:var(--err)}
+
 .qr-showcase{text-align:center;padding:20px}
 .qr-box{display:inline-block;background:#fff;padding:24px;border-radius:16px;box-shadow:0 8px 40px var(--shadow);margin:16px 0}
 .qr-box canvas,.qr-box img{display:block!important}
@@ -58,25 +69,34 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 .copy-btn:hover{opacity:.9;transform:translateY(-1px)}
 .copy-btn.secondary{background:var(--input);color:var(--text);border:1.5px solid var(--border)}
 .copy-btn.big{padding:16px 32px;font-size:1.05rem}
+.copy-btn.small{padding:8px 16px;font-size:.85rem}
 
-.transfer-area{border:2px dashed var(--border);border-radius:16px;padding:40px;text-align:center;cursor:pointer;margin-bottom:20px;transition:all .2s}
-.transfer-area:hover,.transfer-area.dragover{border-color:var(--accent);background:var(--input)}
-.transfer-area .icon{font-size:3rem;margin-bottom:12px}
-.transfer-area p{color:var(--muted);font-size:.9rem}
+/* ЧАТ */
+.chat-container{display:flex;flex-direction:column;height:calc(100vh - 180px);max-height:700px}
+.chat-header{display:flex;justify-content:space-between;align-items:center;padding:16px;background:var(--panel);border:var(--glass-border);border-radius:16px 16px 0 0;backdrop-filter:var(--blur)}
+.chat-header .peer-name{font-weight:800;font-size:1.1rem}
+.chat-header .peer-status{font-size:.8rem;color:var(--ok)}
+.chat-messages{flex:1;overflow-y:auto;padding:20px;background:var(--panel);border-left:var(--glass-border);border-right:var(--glass-border);backdrop-filter:var(--blur)}
+.chat-input-area{display:flex;gap:10px;padding:16px;background:var(--panel);border:var(--glass-border);border-radius:0 0 16px 16px;backdrop-filter:var(--blur)}
+.chat-input{flex:1;background:var(--input);border:1.5px solid var(--border);border-radius:12px;padding:12px;color:var(--text);font-size:.95rem;outline:none;resize:none;min-height:50px;max-height:150px}
+.chat-input:focus{border-color:var(--accent)}
+.chat-send{background:var(--accent);color:#fff;border:none;border-radius:12px;padding:12px 20px;font-weight:700;cursor:pointer;transition:all .2s}
+.chat-send:hover{opacity:.9}
+.chat-attach{background:var(--input);color:var(--text);border:1.5px solid var(--border);border-radius:12px;padding:12px 16px;cursor:pointer;transition:all .2s}
+.chat-attach:hover{border-color:var(--accent)}
 
-.text-send{display:flex;gap:12px;margin-bottom:20px}
-.text-input{flex:1;background:var(--input);border:1.5px solid var(--border);border-radius:12px;padding:12px;color:var(--text);font-size:.95rem;outline:none;resize:vertical;min-height:80px}
-.text-input:focus{border-color:var(--accent)}
-
-.transfers-list{max-height:400px;overflow-y:auto}
-.transfer-item{background:var(--input);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px}
-.transfer-item .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.transfer-item .name{font-weight:700;font-size:.9rem}
-.transfer-item .size{font-size:.75rem;color:var(--muted)}
-.transfer-item .progress{height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:8px}
-.transfer-item .progress-bar{height:100%;background:var(--accent);transition:width .3s}
-.transfer-item .actions{display:flex;gap:8px;margin-top:10px}
-.transfer-item .actions button{background:var(--accent);color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:.75rem;font-weight:700;cursor:pointer}
+.message{margin-bottom:16px;display:flex;flex-direction:column}
+.message.sent{align-items:flex-end}
+.message.received{align-items:flex-start}
+.message-bubble{max-width:70%;padding:12px 16px;border-radius:16px;position:relative}
+.message.sent .message-bubble{background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+.message.received .message-bubble{background:var(--input);border:1px solid var(--border);border-bottom-left-radius:4px}
+.message-text{font-size:.95rem;line-height:1.5;word-break:break-word}
+.message-time{font-size:.7rem;opacity:.7;margin-top:4px;text-align:right}
+.message-file{background:rgba(0,0,0,.1);border-radius:8px;padding:10px;margin-top:8px;cursor:pointer}
+.message-file .file-name{font-weight:700;font-size:.9rem}
+.message-file .file-size{font-size:.75rem;opacity:.8}
+.message-system{text-align:center;color:var(--muted);font-size:.85rem;margin:12px 0;font-style:italic}
 
 .status-msg{text-align:center;padding:16px;color:var(--muted);font-size:.9rem;border-radius:10px;margin-top:12px}
 .status-msg.error{color:var(--err);background:rgba(239,68,68,.1)}
@@ -90,9 +110,6 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 .scan-status.done{color:var(--ok);background:rgba(16,185,129,.1)}
 .scan-status .big-num{font-size:3rem;font-weight:900;color:var(--accent);display:block;margin:8px 0}
 
-.auto-switch{background:var(--input);border-radius:10px;padding:12px;margin-top:12px;font-size:.85rem;color:var(--muted)}
-.auto-switch .timer{font-weight:900;color:var(--accent);font-size:1.2rem}
-
 .foot{text-align:center;font-size:.8rem;color:var(--muted);margin-top:30px}
 .foot a{color:var(--text);text-decoration:none;font-weight:700}
 
@@ -102,6 +119,9 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 .lib-check{background:var(--input);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:16px;font-size:.85rem}
 .lib-check .ok{color:var(--ok);font-weight:700}
 .lib-check .err{color:var(--err);font-weight:700}
+
+.empty-state{text-align:center;padding:40px;color:var(--muted)}
+.empty-state .icon{font-size:3rem;margin-bottom:12px}
 </style>
 </head>
 <body data-theme="light">
@@ -112,77 +132,60 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
     <button class="icon-btn" id="themeBtn" title="Тема">☀️</button>
   </div>
 
+  <!-- ГЛАВНАЯ -->
   <div class="screen on" id="screen-home">
     <div class="panel">
-      <div class="panel-title">🚀 Начать передачу</div>
+      <div class="panel-title">🚀 Подключение</div>
       <div id="libCheck" class="lib-check">Проверка...</div>
       <div class="home-grid">
         <div class="home-card" id="createRoom">
           <div class="icon">📤</div>
-          <h3>Отправитель</h3>
+          <h3>Новое устройство</h3>
           <p>Создать QR с offer</p>
         </div>
         <div class="home-card" id="joinRoom">
           <div class="icon">📥</div>
-          <h3>Получатель</h3>
+          <h3>Подключиться</h3>
           <p>Сканировать offer</p>
         </div>
       </div>
     </div>
+
+    <div class="panel" id="pairedPanel">
+      <div class="panel-title">💾 Сохранённые устройства</div>
+      <div id="pairedList" class="paired-list"></div>
+    </div>
   </div>
 
-  <!-- SENDER -->
+  <!-- ПОДКЛЮЧЕНИЕ: ОТПРАВИТЕЛЬ -->
   <div class="screen" id="screen-sender">
     <div class="panel">
-      <div class="panel-title">📤 Шаг 1: Покажи QR получателю</div>
+      <div class="panel-title">📤 Шаг 1: Покажи QR</div>
       <div id="senderQrLoading" style="text-align:center;padding:20px;color:var(--muted)">Генерация...</div>
       <div class="qr-showcase" id="senderQrShowcase" style="display:none">
         <div class="qr-box" id="senderQrBox"></div>
-        <div class="qr-hint" id="senderQrHint">Получатель сканирует этот QR. Следующий появится автоматически через 3 секунды.</div>
-        <div class="auto-switch" id="senderAutoSwitch" style="display:none">
-          Следующий QR через: <span class="timer" id="senderTimer">3</span> сек
-        </div>
+        <div class="qr-hint" id="senderQrHint">Получатель сканирует этот QR.</div>
       </div>
-      <div class="status-msg info" id="senderQrStatus" style="display:none"></div>
       <div class="status-msg error" id="senderQrError" style="display:none"></div>
     </div>
 
     <div class="panel">
       <div class="panel-title">📤 Шаг 2: Отсканируй answer</div>
-      <p style="color:var(--muted);margin-bottom:12px">Нажми кнопку и наведи камеру на QR от получателя:</p>
       <button class="copy-btn big" id="scanAnswerBtn">📷 Сканировать answer</button>
       <div id="reader1"></div>
       <div class="scan-status" id="scanStatus1" style="display:none"></div>
-      <button class="copy-btn" id="connectBtn" style="display:none">🔗 Подключиться</button>
       <button class="copy-btn secondary" id="backBtn1">← Назад</button>
       <div class="status-msg" id="senderStatus"></div>
     </div>
-
-    <div class="panel" id="senderTransfer" style="display:none">
-      <div class="panel-title">📁 Передача файлов</div>
-      <div class="status-msg success">✅ Соединение установлено!</div>
-      <div class="transfer-area" id="dropZone">
-        <div class="icon">📎</div>
-        <p><b>Перетащи файлы сюда</b> или кликни для выбора</p>
-        <input type="file" id="fileInput" multiple style="display:none">
-      </div>
-      <div class="text-send">
-        <textarea class="text-input" id="textInput" placeholder="Или отправь текст..."></textarea>
-        <button class="copy-btn" id="sendTextBtn">📤 Отправить</button>
-      </div>
-      <div class="transfers-list" id="transfersList"></div>
-    </div>
   </div>
 
-  <!-- RECEIVER -->
+  <!-- ПОДКЛЮЧЕНИЕ: ПОЛУЧАТЕЛЬ -->
   <div class="screen" id="screen-receiver">
     <div class="panel">
       <div class="panel-title">📥 Шаг 1: Отсканируй offer</div>
-      <p style="color:var(--muted);margin-bottom:12px">Нажми кнопку и наведи камеру на QR от отправителя:</p>
       <button class="copy-btn big" id="scanOfferBtn">📷 Сканировать offer</button>
       <div id="reader2"></div>
       <div class="scan-status" id="scanStatus2" style="display:none"></div>
-      <button class="copy-btn" id="acceptOfferBtn" style="display:none">✅ Принять offer и создать answer</button>
       <button class="copy-btn secondary" id="backBtn2">← Назад</button>
       <div class="status-msg" id="receiverStatus"></div>
     </div>
@@ -196,11 +199,25 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
       </div>
       <div class="status-msg error" id="receiverQrError" style="display:none"></div>
     </div>
+  </div>
 
-    <div class="panel" id="receiverTransfer" style="display:none">
-      <div class="panel-title">📁 Приём файлов</div>
-      <div class="status-msg success">✅ Соединение установлено!</div>
-      <div class="transfers-list" id="receiverTransfersList"></div>
+  <!-- ЧАТ -->
+  <div class="screen" id="screen-chat">
+    <div class="chat-container">
+      <div class="chat-header">
+        <div>
+          <div class="peer-name" id="chatPeerName">—</div>
+          <div class="peer-status">● Подключено</div>
+        </div>
+        <button class="copy-btn small secondary" id="disconnectBtn">Отключить</button>
+      </div>
+      <div class="chat-messages" id="chatMessages"></div>
+      <div class="chat-input-area">
+        <button class="chat-attach" id="attachBtn" title="Отправить файл">📎</button>
+        <textarea class="chat-input" id="chatInput" placeholder="Введи сообщение..."></textarea>
+        <button class="chat-send" id="chatSendBtn">Отправить</button>
+      </div>
+      <input type="file" id="chatFileInput" multiple style="display:none">
     </div>
   </div>
 
@@ -218,6 +235,7 @@ window.addEventListener('load',()=>{
   checks.push(typeof Html5Qrcode!=='undefined'?'<span class="ok">✓</span> html5-qrcode':'<span class="err">✗</span> html5-qrcode');
   checks.push(window.RTCPeerConnection?'<span class="ok">✓</span> WebRTC':'<span class="err">✗</span> WebRTC');
   document.getElementById('libCheck').innerHTML=checks.join(' · ');
+  renderPairedDevices();
 });
 
 /* ===== ТЕМЫ ===== */
@@ -228,126 +246,90 @@ document.getElementById('themeBtn').onclick=()=>{ti=(ti+1)%3;applyTheme();};
 applyTheme();
 
 /* ===== УТИЛИТЫ ===== */
-function toast(msg){
-  const t=document.getElementById('toast');
-  t.textContent=msg;t.classList.add('show');
-  setTimeout(()=>t.classList.remove('show'),2500);
-}
-function showScreen(id){
-  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
-  document.getElementById('screen-'+id).classList.add('on');
-}
-function formatSize(bytes){
-  if(bytes<1024)return bytes+' B';
-  if(bytes<1048576)return (bytes/1024).toFixed(1)+' KB';
-  if(bytes<1073741824)return (bytes/1048576).toFixed(1)+' MB';
-  return (bytes/1073741824).toFixed(2)+' GB';
-}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));document.getElementById('screen-'+id).classList.add('on');}
+function formatSize(bytes){if(bytes<1024)return bytes+' B';if(bytes<1048576)return (bytes/1024).toFixed(1)+' KB';if(bytes<1073741824)return (bytes/1048576).toFixed(1)+' MB';return (bytes/1073741824).toFixed(2)+' GB';}
 function vibrate(ms){if(navigator.vibrate)navigator.vibrate(ms);}
-function beep(){
-  try{
-    const ctx=new (window.AudioContext||window.webkitAudioContext)();
-    const osc=ctx.createOscillator();
-    const gain=ctx.createGain();
-    osc.connect(gain);gain.connect(ctx.destination);
-    osc.frequency.value=800;gain.gain.value=0.1;
-    osc.start();osc.stop(ctx.currentTime+0.1);
-  }catch(e){}
-}
+function beep(){try{const ctx=new (window.AudioContext||window.webkitAudioContext)();const osc=ctx.createOscillator();const gain=ctx.createGain();osc.connect(gain);gain.connect(ctx.destination);osc.frequency.value=800;gain.gain.value=0.1;osc.start();osc.stop(ctx.currentTime+0.1);}catch(e){}}
+function generateId(){return Math.random().toString(36).substr(2,9);}
 
-function compressData(data){
-  const json=JSON.stringify(data);
-  const compressed=pako.deflate(json,{level:9});
-  return btoa(String.fromCharCode(...compressed));
-}
-function decompressData(base64){
-  const binary=atob(base64);
-  const bytes=new Uint8Array(binary.length);
-  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-  const decompressed=pako.inflate(bytes);
-  return JSON.parse(new TextDecoder().decode(decompressed));
-}
+function compressData(data){const json=JSON.stringify(data);const compressed=pako.deflate(json,{level:9});return btoa(String.fromCharCode(...compressed));}
+function decompressData(base64){const binary=atob(base64);const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);const decompressed=pako.inflate(bytes);return JSON.parse(new TextDecoder().decode(decompressed));}
+function splitIntoChunks(data,chunkSize=1000){const chunks=[];for(let i=0;i<data.length;i+=chunkSize)chunks.push(data.substr(i,chunkSize));return chunks;}
 
-/* УВЕЛИЧЕННЫЙ РАЗМЕР ЧАНКА — до 1000 символов (QR version 20) */
-function splitIntoChunks(data,chunkSize=1000){
-  const chunks=[];
-  for(let i=0;i<data.length;i+=chunkSize){
-    chunks.push(data.substr(i,chunkSize));
+/* ===== УСТРОЙСТВА И ПАРЫ ===== */
+function getDeviceId(){
+  let id=localStorage.getItem('p2pDeviceId');
+  if(!id){id=generateId();localStorage.setItem('p2pDeviceId',id);}
+  return id;
+}
+function getDeviceName(){
+  let name=localStorage.getItem('p2pDeviceName');
+  if(!name){
+    const ua=navigator.userAgent;
+    if(/Mobile|Android|iPhone|iPad/i.test(ua))name='Телефон';
+    else if(/Tablet/i.test(ua))name='Планшет';
+    else name='Компьютер';
+    localStorage.setItem('p2pDeviceName',name);
   }
-  return chunks;
+  return name;
+}
+function getPairedDevices(){
+  try{return JSON.parse(localStorage.getItem('p2pPairedDevices')||'[]');}catch(e){return [];}
+}
+function savePairedDevice(device){
+  const paired=getPairedDevices();
+  const idx=paired.findIndex(p=>p.remoteDeviceId===device.remoteDeviceId);
+  if(idx>=0)paired[idx]=device;
+  else paired.push(device);
+  localStorage.setItem('p2pPairedDevices',JSON.stringify(paired));
+}
+function removePairedDevice(remoteDeviceId){
+  const paired=getPairedDevices().filter(p=>p.remoteDeviceId!==remoteDeviceId);
+  localStorage.setItem('p2pPairedDevices',JSON.stringify(paired));
+  renderPairedDevices();
+}
+function getChatHistory(remoteDeviceId){
+  try{return JSON.parse(localStorage.getItem('p2pChat_'+remoteDeviceId)||'[]');}catch(e){return [];}
+}
+function saveChatMessage(remoteDeviceId,msg){
+  const history=getChatHistory(remoteDeviceId);
+  history.push(msg);
+  localStorage.setItem('p2pChat_'+remoteDeviceId,JSON.stringify(history.slice(-100)));
+}
+
+function renderPairedDevices(){
+  const paired=getPairedDevices();
+  const list=document.getElementById('pairedList');
+  if(paired.length===0){
+    list.innerHTML='<div class="empty-state"><div class="icon">📱</div><div>Пока нет сохранённых устройств. После первого подключения устройство появится здесь.</div></div>';
+    return;
+  }
+  list.innerHTML=paired.map(p=>`
+    <div class="paired-item">
+      <div class="paired-info">
+        <div class="paired-name">${p.remoteName||'Устройство'}</div>
+        <div class="paired-meta">Последнее подключение: ${p.lastSeen?new Date(p.lastSeen).toLocaleString('ru-RU'):'—'}</div>
+      </div>
+      <div class="paired-actions">
+        <button class="copy-btn small" onclick="quickConnect('${p.remoteDeviceId}')">⚡ Подключиться</button>
+        <button class="paired-del" onclick="removePairedDevice('${p.remoteDeviceId}')" title="Удалить">✕</button>
+      </div>
+    </div>
+  `).join('');
 }
 
 /* ===== WEBRTC ===== */
-const RTC_CONFIG={
-  iceServers:[
-    {urls:'stun:stun.l.google.com:19302'},
-    {urls:'stun:stun1.l.google.com:19302'},
-    {urls:'stun:stun2.l.google.com:19302'},
-    {urls:'stun:stun.cloudflare.com:3478'}
-  ]
-};
-
+const RTC_CONFIG={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]};
 let pc=null;
 let dataChannel=null;
+let currentPeerId=null;
+let currentPeerName=null;
 
-/* ===== АВТОПЕРЕКЛЮЧЕНИЕ QR ===== */
-function autoSwitchQR(boxId,chunksRef,onComplete){
-  let idx=0;
-  const box=document.getElementById(boxId);
-  const hint=document.getElementById('senderQrHint');
-  const autoSwitch=document.getElementById('senderAutoSwitch');
-  const timerEl=document.getElementById('senderTimer');
-  let timer=null;
-
-  function render(){
-    box.innerHTML='';
-    const payload=JSON.stringify({c:idx,t:chunksRef.length,d:chunksRef[idx]});
-    new QRCode(box,{
-      text:payload,
-      width:500,
-      height:500,
-      colorDark:'#000000',
-      colorLight:'#ffffff',
-      correctLevel:QRCode.CorrectLevel.L
-    });
-    if(chunksRef.length>1){
-      hint.textContent=`QR ${idx+1} из ${chunksRef.length}. Следующий появится автоматически.`;
-      autoSwitch.style.display='block';
-      let countdown=3;
-      timerEl.textContent=countdown;
-      clearInterval(timer);
-      timer=setInterval(()=>{
-        countdown--;
-        timerEl.textContent=countdown;
-        if(countdown<=0){
-          clearInterval(timer);
-          idx++;
-          if(idx<chunksRef.length){
-            render();
-          }else{
-            autoSwitch.style.display='none';
-            hint.textContent='Все QR показаны. Ждём сканирования answer...';
-            if(onComplete)onComplete();
-          }
-        }
-      },1000);
-    }else{
-      hint.textContent='Покажи этот QR получателю.';
-      autoSwitch.style.display='none';
-    }
-  }
-  render();
-}
-
-/* ===== SENDER ===== */
-let senderChunks=[];
-
+/* ===== ПОДКЛЮЧЕНИЕ: ОТПРАВИТЕЛЬ ===== */
 document.getElementById('createRoom').onclick=async()=>{
   if(typeof QRCode==='undefined'){alert('QRCode не загружен.');return;}
   showScreen('sender');
-  document.getElementById('senderTransfer').style.display='none';
-  document.getElementById('senderStatus').textContent='';
-  document.getElementById('senderStatus').className='status-msg';
   document.getElementById('senderQrLoading').style.display='block';
   document.getElementById('senderQrShowcase').style.display='none';
   document.getElementById('senderQrError').style.display='none';
@@ -356,27 +338,18 @@ document.getElementById('createRoom').onclick=async()=>{
     pc=new RTCPeerConnection(RTC_CONFIG);
     dataChannel=pc.createDataChannel('transfer');
     setupDataChannel(dataChannel);
-
     const offer=await pc.createOffer();
     await pc.setLocalDescription(offer);
-
-    await new Promise(resolve=>{
-      if(pc.iceGatheringState==='complete')resolve();
-      else pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')resolve();};
-      setTimeout(resolve,3000);
-    });
-
+    await new Promise(resolve=>{if(pc.iceGatheringState==='complete')resolve();else pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')resolve();};setTimeout(resolve,3000);});
     const compressed=compressData(pc.localDescription);
-    senderChunks=splitIntoChunks(compressed,1000);
-
+    const chunks=splitIntoChunks(compressed,1000);
+    const qrBox=document.getElementById('senderQrBox');
+    qrBox.innerHTML='';
+    const payload=JSON.stringify({c:0,t:chunks.length,d:chunks.join('')});
+    new QRCode(qrBox,{text:payload,width:500,height:500,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.L});
     document.getElementById('senderQrLoading').style.display='none';
     document.getElementById('senderQrShowcase').style.display='block';
-    autoSwitchQR('senderQrBox',senderChunks,()=>{
-      toast('Все QR показаны!');
-    });
-    const statusEl=document.getElementById('senderQrStatus');
-    statusEl.textContent=`Всего ${senderChunks.length} QR. Они переключаются автоматически.`;
-    statusEl.style.display='block';
+    document.getElementById('senderQrHint').textContent=`Покажи этот QR получателю. ${chunks.length>1?'Данных много — будет несколько QR.':''}`;
   }catch(e){
     document.getElementById('senderQrLoading').style.display='none';
     document.getElementById('senderQrError').textContent='❌ '+e.message;
@@ -384,97 +357,19 @@ document.getElementById('createRoom').onclick=async()=>{
   }
 };
 
-/* ===== RECEIVER ===== */
+/* ===== ПОДКЛЮЧЕНИЕ: ПОЛУЧАТЕЛЬ ===== */
 document.getElementById('joinRoom').onclick=()=>{
   showScreen('receiver');
   document.getElementById('receiverStep2').style.display='none';
-  document.getElementById('receiverTransfer').style.display='none';
-  document.getElementById('receiverStatus').textContent='';
   document.getElementById('receiverQrLoading').style.display='none';
   document.getElementById('receiverQrShowcase').style.display='none';
+  document.getElementById('receiverStatus').textContent='';
 };
 
-/* ===== СКАНЕР ===== */
-function createScanner(readerId,statusId,onComplete){
-  let scanner=null;
-  let scanned=[];
-  let expected=0;
-  let isScanning=false;
-  const statusEl=document.getElementById(statusId);
-
-  function updateStatus(){
-    const got=scanned.filter(x=>x!==undefined).length;
-    statusEl.style.display='flex';
-    if(got===expected&&expected>0){
-      statusEl.className='scan-status done';
-      statusEl.innerHTML=`✅ Все получено<span class="big-num">${got} / ${expected}</span>`;
-    }else{
-      statusEl.className='scan-status scanning';
-      statusEl.innerHTML=`Сканируется...<span class="big-num">${got} / ${expected||'?'}</span>Наведи камеру на QR`;
-    }
-  }
-
-  function onScan(decodedText){
-    try{
-      const parsed=JSON.parse(decodedText);
-      if(typeof parsed.c!=='number'||typeof parsed.t!=='number'||!parsed.d)return;
-      if(scanned[parsed.c]!==undefined)return;
-      scanned[parsed.c]=parsed.d;
-      expected=parsed.t;
-      vibrate(50);
-      beep();
-      updateStatus();
-      if(scanned.filter(x=>x!==undefined).length===expected){
-        stop();
-        onComplete(scanned.join(''));
-      }
-    }catch(e){}
-  }
-
-  async function start(){
-    if(isScanning)return;
-    scanned=[];expected=0;
-    isScanning=true;
-    statusEl.style.display='flex';
-    statusEl.className='scan-status scanning';
-    statusEl.innerHTML='Запуск камеры...';
-    document.getElementById(readerId).innerHTML='';
-
-    scanner=new Html5Qrcode(readerId,{experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
-    try{
-      await scanner.start(
-        {facingMode:"environment"},
-        {fps:30,qrbox:{width:350,height:350},disableFlip:false},
-        onScan,
-        ()=>{}
-      );
-      statusEl.innerHTML='📷 Камера активна. Наведи на QR.';
-    }catch(e){
-      statusEl.className='scan-status';
-      statusEl.style.color='var(--err)';
-      statusEl.style.background='rgba(239,68,68,.1)';
-      statusEl.innerHTML='❌ Ошибка камеры: '+e.message;
-      isScanning=false;
-    }
-  }
-
-  async function stop(){
-    if(scanner&&isScanning){
-      try{await scanner.stop();scanner.clear();}catch(e){}
-      isScanning=false;
-    }
-  }
-
-  return {start,stop};
-}
-
-/* ===== RECEIVER: сканирование offer ===== */
 let receiverScanner=null;
-let receiverChunks=[];
-
 document.getElementById('scanOfferBtn').onclick=async()=>{
   if(typeof Html5Qrcode==='undefined'){alert('Сканер не загружен.');return;}
-  document.getElementById('acceptOfferBtn').style.display='none';
+  document.getElementById('receiverStep2').style.display='none';
   document.getElementById('receiverStatus').textContent='';
   if(!receiverScanner){
     receiverScanner=createScanner('reader2','scanStatus2',async(fullData)=>{
@@ -485,88 +380,151 @@ document.getElementById('scanOfferBtn').onclick=async()=>{
         await pc.setRemoteDescription(offer);
         const answer=await pc.createAnswer();
         await pc.setLocalDescription(answer);
-        await new Promise(resolve=>{
-          if(pc.iceGatheringState==='complete')resolve();
-          else pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')resolve();};
-          setTimeout(resolve,3000);
-        });
+        await new Promise(resolve=>{if(pc.iceGatheringState==='complete')resolve();else pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')resolve();};setTimeout(resolve,3000);});
         const compressed=compressData(pc.localDescription);
-        receiverChunks=splitIntoChunks(compressed,1000);
-        
-        // Показываем ОДИН QR с answer (или несколько если не влезает)
+        const chunks=splitIntoChunks(compressed,1000);
         const qrBox=document.getElementById('receiverQrBox');
         qrBox.innerHTML='';
-        const payload=JSON.stringify({c:0,t:receiverChunks.length,d:receiverChunks.join('')});
-        new QRCode(qrBox,{
-          text:payload,
-          width:500,
-          height:500,
-          colorDark:'#000000',
-          colorLight:'#ffffff',
-          correctLevel:QRCode.CorrectLevel.L
-        });
-        
+        const payload=JSON.stringify({c:0,t:chunks.length,d:chunks.join('')});
+        new QRCode(qrBox,{text:payload,width:500,height:500,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.L});
         document.getElementById('receiverQrLoading').style.display='none';
         document.getElementById('receiverQrShowcase').style.display='block';
         document.getElementById('receiverStep2').style.display='block';
-        document.getElementById('receiverStatus').textContent='';
         toast('Answer готов!');
-      }catch(e){
-        document.getElementById('receiverStatus').textContent='❌ '+e.message;
-        document.getElementById('receiverStatus').classList.add('error');
-      }
+      }catch(e){document.getElementById('receiverStatus').textContent='❌ '+e.message;document.getElementById('receiverStatus').classList.add('error');}
     });
   }
   await receiverScanner.start();
 };
 
-/* ===== SENDER: сканирование answer ===== */
 let senderScanner=null;
-
 document.getElementById('scanAnswerBtn').onclick=async()=>{
   if(typeof Html5Qrcode==='undefined'){alert('Сканер не загружен.');return;}
-  document.getElementById('connectBtn').style.display='none';
   document.getElementById('senderStatus').textContent='';
   if(!senderScanner){
     senderScanner=createScanner('reader1','scanStatus1',async(fullData)=>{
       try{
         const answer=decompressData(fullData);
         await pc.setRemoteDescription(answer);
-        document.getElementById('senderStatus').textContent='✅ Соединение установлено!';
-        document.getElementById('senderStatus').classList.add('success');
-        document.getElementById('senderTransfer').style.display='block';
-        toast('Подключено!');
-      }catch(e){
-        document.getElementById('senderStatus').textContent='❌ '+e.message;
-        document.getElementById('senderStatus').classList.add('error');
-      }
+        toast('Соединение устанавливается...');
+      }catch(e){document.getElementById('senderStatus').textContent='❌ '+e.message;document.getElementById('senderStatus').classList.add('error');}
     });
   }
   await senderScanner.start();
 };
 
+/* ===== СКАНЕР ===== */
+function createScanner(readerId,statusId,onComplete){
+  let scanner=null,scanned=[],expected=0,isScanning=false;
+  const statusEl=document.getElementById(statusId);
+  function updateStatus(){
+    const got=scanned.filter(x=>x!==undefined).length;
+    statusEl.style.display='flex';
+    if(got===expected&&expected>0){statusEl.className='scan-status done';statusEl.innerHTML=`✅ Все получено<span class="big-num">${got} / ${expected}</span>`;}
+    else{statusEl.className='scan-status scanning';statusEl.innerHTML=`Сканируется...<span class="big-num">${got} / ${expected||'?'}</span>Наведи камеру на QR`;}
+  }
+  function onScan(decodedText){
+    try{
+      const parsed=JSON.parse(decodedText);
+      if(typeof parsed.c!=='number'||typeof parsed.t!=='number'||!parsed.d)return;
+      if(scanned[parsed.c]!==undefined)return;
+      scanned[parsed.c]=parsed.d;expected=parsed.t;vibrate(50);beep();updateStatus();
+      if(scanned.filter(x=>x!==undefined).length===expected){stop();onComplete(scanned.join(''));}
+    }catch(e){}
+  }
+  async function start(){
+    if(isScanning)return;scanned=[];expected=0;isScanning=true;
+    statusEl.style.display='flex';statusEl.className='scan-status scanning';statusEl.innerHTML='Запуск камеры...';
+    document.getElementById(readerId).innerHTML='';
+    scanner=new Html5Qrcode(readerId,{experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
+    try{await scanner.start({facingMode:"environment"},{fps:30,qrbox:{width:350,height:350}},onScan,()=>{});statusEl.innerHTML='📷 Камера активна. Наведи на QR.';}
+    catch(e){statusEl.className='scan-status';statusEl.style.color='var(--err)';statusEl.style.background='rgba(239,68,68,.1)';statusEl.innerHTML='❌ Ошибка камеры: '+e.message;isScanning=false;}
+  }
+  async function stop(){if(scanner&&isScanning){try{await scanner.stop();scanner.clear();}catch(e){}isScanning=false;}}
+  return {start,stop};
+}
+
 /* ===== DATA CHANNEL ===== */
 function setupDataChannel(dc){
   dc.onopen=()=>{
-    if(document.getElementById('receiverTransfer').style.display==='none'){
-      document.getElementById('receiverTransfer').style.display='block';
-      toast('Соединение установлено!');
-    }
+    // Отправляем информацию об устройстве
+    const deviceInfo={type:'deviceInfo',deviceId:getDeviceId(),deviceName:getDeviceName()};
+    dc.send(JSON.stringify(deviceInfo));
+    toast('Соединение установлено!');
   };
   dc.onmessage=e=>{
     const data=JSON.parse(e.data);
-    if(data.type==='file')receiveFile(data);
-    else if(data.type==='text')receiveText(data);
+    if(data.type==='deviceInfo'){
+      currentPeerId=data.deviceId;
+      currentPeerName=data.deviceName;
+      // Сохраняем пару
+      savePairedDevice({remoteDeviceId:data.deviceId,remoteName:data.deviceName,lastSeen:Date.now(),pairKey:generateId()});
+      renderPairedDevices();
+      // Переходим в чат
+      showScreen('chat');
+      document.getElementById('chatPeerName').textContent=data.deviceName;
+      loadChatHistory(data.deviceId);
+    }else if(data.type==='msg'){
+      saveChatMessage(currentPeerId,data);
+      appendMessage(data,'received');
+    }else if(data.type==='file'){
+      receiveFile(data);
+    }
   };
-  dc.onclose=()=>toast('Соединение закрыто');
+  dc.onclose=()=>{toast('Соединение закрыто');showScreen('home');};
 }
 
-/* ===== ОТПРАВКА ФАЙЛОВ ===== */
-document.getElementById('dropZone').onclick=()=>document.getElementById('fileInput').click();
-document.getElementById('fileInput').onchange=e=>sendFiles(e.target.files);
-['dragenter','dragover'].forEach(evt=>document.getElementById('dropZone').addEventListener(evt,e=>{e.preventDefault();e.currentTarget.classList.add('dragover');}));
-['dragleave','drop'].forEach(evt=>document.getElementById('dropZone').addEventListener(evt,e=>{e.preventDefault();e.currentTarget.classList.remove('dragover');}));
-document.getElementById('dropZone').addEventListener('drop',e=>sendFiles(e.dataTransfer.files));
+/* ===== ЧАТ ===== */
+function loadChatHistory(remoteDeviceId){
+  const messages=getChatHistory(remoteDeviceId);
+  const container=document.getElementById('chatMessages');
+  container.innerHTML='';
+  if(messages.length===0){
+    container.innerHTML='<div class="message-system">Начни общение! Отправь сообщение или файл.</div>';
+  }else{
+    messages.forEach(msg=>{
+      if(msg.type==='msg')appendMessage(msg,msg.from===getDeviceId()?'sent':'received');
+      else if(msg.type==='file')appendFileMessage(msg,msg.from===getDeviceId()?'sent':'received');
+    });
+  }
+  container.scrollTop=container.scrollHeight;
+}
+
+function appendMessage(msg,type){
+  const container=document.getElementById('chatMessages');
+  const div=document.createElement('div');
+  div.className='message '+type;
+  div.innerHTML=`<div class="message-bubble"><div class="message-text">${msg.text.replace(/</g,'&lt;')}</div><div class="message-time">${new Date(msg.timestamp).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</div></div>`;
+  container.appendChild(div);
+  container.scrollTop=container.scrollHeight;
+}
+
+function appendFileMessage(msg,type){
+  const container=document.getElementById('chatMessages');
+  const div=document.createElement('div');
+  div.className='message '+type;
+  div.innerHTML=`<div class="message-bubble"><div class="message-file"><div class="file-name">📎 ${msg.name}</div><div class="file-size">${formatSize(msg.size)}</div></div><div class="message-time">${new Date(msg.timestamp).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</div></div>`;
+  container.appendChild(div);
+  container.scrollTop=container.scrollHeight;
+}
+
+document.getElementById('chatSendBtn').onclick=()=>{
+  const text=document.getElementById('chatInput').value.trim();
+  if(!text)return;
+  if(!dataChannel||dataChannel.readyState!=='open')return toast('Нет соединения');
+  const msg={type:'msg',text,timestamp:Date.now(),from:getDeviceId()};
+  dataChannel.send(JSON.stringify(msg));
+  saveChatMessage(currentPeerId,msg);
+  appendMessage(msg,'sent');
+  document.getElementById('chatInput').value='';
+};
+
+document.getElementById('chatInput').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.getElementById('chatSendBtn').click();}
+});
+
+document.getElementById('attachBtn').onclick=()=>document.getElementById('chatFileInput').click();
+document.getElementById('chatFileInput').onchange=e=>sendFiles(e.target.files);
 
 function sendFiles(files){
   if(!dataChannel||dataChannel.readyState!=='open')return toast('Нет соединения');
@@ -574,17 +532,17 @@ function sendFiles(files){
     const transferId=Date.now()+'-'+Math.random().toString(36).substr(2,5);
     const chunkSize=64*1024;
     let offset=0;
-    const transfer={id:transferId,name:file.name,size:file.size,progress:0};
-    addTransferToUI(transfer,'transfersList');
+    const msg={type:'file',transferId,name:file.name,size:file.size,timestamp:Date.now(),from:getDeviceId()};
+    saveChatMessage(currentPeerId,msg);
+    appendFileMessage(msg,'sent');
     const sendChunk=()=>{
       const chunk=file.slice(offset,offset+chunkSize);
       const reader=new FileReader();
       reader.onload=e=>{
         dataChannel.send(JSON.stringify({type:'file',transferId,name:file.name,size:file.size,chunk:Array.from(new Uint8Array(e.target.result)),totalChunks:Math.ceil(file.size/chunkSize),chunkIndex:Math.floor(offset/chunkSize)}));
         offset+=chunkSize;
-        updateTransferProgress(transferId,Math.min(100,(offset/file.size)*100));
         if(offset<file.size)setTimeout(sendChunk,30);
-        else{updateTransferStatus(transferId,'complete');toast('Отправлен: '+file.name);}
+        else toast('Отправлен: '+file.name);
       };
       reader.readAsArrayBuffer(chunk);
     };
@@ -592,85 +550,79 @@ function sendFiles(files){
   });
 }
 
-document.getElementById('sendTextBtn').onclick=()=>{
-  const text=document.getElementById('textInput').value.trim();
-  if(!text)return;
-  if(!dataChannel||dataChannel.readyState!=='open')return toast('Нет соединения');
-  dataChannel.send(JSON.stringify({type:'text',text,timestamp:Date.now()}));
-  document.getElementById('textInput').value='';
-  toast('Текст отправлен');
-};
-
-/* ===== ПРИЁМ ===== */
 const receivingFiles={};
 function receiveFile(data){
   const {transferId,name,size,chunk,chunkIndex,totalChunks}=data;
   if(!receivingFiles[transferId]){
-    receivingFiles[transferId]={chunks:new Array(totalChunks),received:0,name,size};
-    addTransferToUI({id:transferId,name,size,progress:0},'receiverTransfersList');
+    receivingFiles[transferId]={chunks:new Array(totalChunks),received:0,name,size,timestamp:Date.now(),from:currentPeerId};
+    appendFileMessage(receivingFiles[transferId],'received');
   }
   const rf=receivingFiles[transferId];
   rf.chunks[chunkIndex]=new Uint8Array(chunk);
   rf.received++;
-  updateTransferProgress(transferId,(rf.received/totalChunks)*100,'receiverTransfersList');
   if(rf.received===totalChunks){
     rf.url=URL.createObjectURL(new Blob(rf.chunks));
-    updateTransferStatus(transferId,'complete','receiverTransfersList');
-    toast('Получен: '+name);
-  }
-}
-
-function receiveText(data){
-  const div=document.createElement('div');
-  div.className='transfer-item';
-  div.innerHTML=`<div class="header"><span class="name">📝 Текст</span><span class="size">${new Date(data.timestamp).toLocaleTimeString('ru-RU')}</span></div>
-    <div style="margin-top:8px;padding:10px;background:var(--input);border-radius:8px;font-size:.9rem;white-space:pre-wrap;word-break:break-word">${data.text.replace(/</g,'&lt;')}</div>
-    <div class="actions"><button>📋 Копировать</button></div>`;
-  div.querySelector('button').onclick=()=>{navigator.clipboard.writeText(data.text);toast('Скопировано');};
-  document.getElementById('receiverTransfersList').prepend(div);
-}
-
-function addTransferToUI(transfer,listId){
-  const list=document.getElementById(listId);
-  if(!list||document.getElementById('transfer-'+transfer.id))return;
-  const div=document.createElement('div');
-  div.className='transfer-item';
-  div.id='transfer-'+transfer.id;
-  div.innerHTML=`<div class="header"><span class="name">${transfer.name}</span><span class="size">${formatSize(transfer.size)}</span></div>
-    <div class="progress"><div class="progress-bar" style="width:0%"></div></div>
-    <div class="actions" style="display:none"><button class="download-btn">⬇️ Скачать</button></div>`;
-  list.prepend(div);
-}
-function updateTransferProgress(id,progress,listId='transfersList'){
-  const el=document.getElementById('transfer-'+id);
-  if(el){const bar=el.querySelector('.progress-bar');if(bar)bar.style.width=progress+'%';}
-}
-function updateTransferStatus(id,status,listId='transfersList'){
-  const el=document.getElementById('transfer-'+id);
-  if(!el)return;
-  const actions=el.querySelector('.actions');
-  if(actions){
-    actions.style.display='flex';
-    const btn=actions.querySelector('.download-btn');
-    if(btn&&status==='complete'){
-      btn.onclick=()=>{const rf=receivingFiles[id];if(rf&&rf.url){const a=document.createElement('a');a.href=rf.url;a.download=rf.name;a.click();}};
+    saveChatMessage(currentPeerId,rf);
+    const container=document.getElementById('chatMessages');
+    const lastMsg=container.lastElementChild;
+    if(lastMsg){
+      const fileDiv=lastMsg.querySelector('.message-file');
+      if(fileDiv){
+        fileDiv.onclick=()=>{const a=document.createElement('a');a.href=rf.url;a.download=rf.name;a.click();};
+        fileDiv.style.cursor='pointer';
+      }
     }
+    toast('Получен: '+name);
+    container.scrollTop=container.scrollHeight;
   }
 }
+
+document.getElementById('disconnectBtn').onclick=()=>{
+  if(dataChannel)dataChannel.close();
+  if(pc)pc.close();
+  pc=null;dataChannel=null;currentPeerId=null;currentPeerName=null;
+  showScreen('home');
+  renderPairedDevices();
+};
+
+/* ===== БЫСТРОЕ ПОДКЛЮЧЕНИЕ ===== */
+window.quickConnect=async(remoteDeviceId)=>{
+  const paired=getPairedDevices().find(p=>p.remoteDeviceId===remoteDeviceId);
+  if(!paired)return;
+  if(typeof QRCode==='undefined'){alert('QRCode не загружен.');return;}
+  showScreen('sender');
+  document.getElementById('senderQrLoading').style.display='block';
+  document.getElementById('senderQrShowcase').style.display='none';
+  document.getElementById('senderQrError').style.display='none';
+
+  try{
+    pc=new RTCPeerConnection(RTC_CONFIG);
+    dataChannel=pc.createDataChannel('transfer');
+    setupDataChannel(dataChannel);
+    const offer=await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await new Promise(resolve=>{if(pc.iceGatheringState==='complete')resolve();else pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')resolve();};setTimeout(resolve,3000);});
+    const compressed=compressData(pc.localDescription);
+    const chunks=splitIntoChunks(compressed,1000);
+    const qrBox=document.getElementById('senderQrBox');
+    qrBox.innerHTML='';
+    const payload=JSON.stringify({c:0,t:chunks.length,d:chunks.join('')});
+    new QRCode(qrBox,{text:payload,width:500,height:500,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.L});
+    document.getElementById('senderQrLoading').style.display='none';
+    document.getElementById('senderQrShowcase').style.display='block';
+    document.getElementById('senderQrHint').textContent=`Быстрое подключение к ${paired.remoteName}. Покажи QR.`;
+    currentPeerId=remoteDeviceId;
+    currentPeerName=paired.remoteName;
+  }catch(e){
+    document.getElementById('senderQrLoading').style.display='none';
+    document.getElementById('senderQrError').textContent='❌ '+e.message;
+    document.getElementById('senderQrError').style.display='block';
+  }
+};
 
 /* ===== НАВИГАЦИЯ ===== */
-document.getElementById('backBtn1').onclick=()=>{
-  if(pc)pc.close();
-  if(senderScanner)senderScanner.stop();
-  pc=null;dataChannel=null;
-  showScreen('home');
-};
-document.getElementById('backBtn2').onclick=()=>{
-  if(pc)pc.close();
-  if(receiverScanner)receiverScanner.stop();
-  pc=null;dataChannel=null;
-  showScreen('home');
-};
+document.getElementById('backBtn1').onclick=()=>{if(pc)pc.close();if(senderScanner)senderScanner.stop();pc=null;dataChannel=null;showScreen('home');};
+document.getElementById('backBtn2').onclick=()=>{if(pc)pc.close();if(receiverScanner)receiverScanner.stop();pc=null;dataChannel=null;showScreen('home');};
 </script>
 </body>
 </html>
