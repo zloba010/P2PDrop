@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>P2P Drop · Kizamia</title>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
 <style>
 :root{
   --bg:#f4ebd9;--text:#3e2723;--accent:#ff1744;--panel:rgba(244,235,217,.95);
   --input:rgba(255,255,255,.6);--border:#3e2723;--blur:none;--glass-border:2px solid transparent;
   --shadow:rgba(0,0,0,.1);--muted:rgba(62,39,35,.55);
-  --ok:#10b981;--warn:#f59e0b;--err:#ef4444;--info:#3b82f6;
+  --ok:#10b981;--warn:#f59e0b;--err:#ef4444;
 }
 [data-theme="dark"]{
   --bg:#1a1209;--text:#e6d5c3;--accent:#ffeb3b;--panel:rgba(38,26,18,.92);
@@ -107,12 +108,12 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
         <div class="home-card" id="createRoom">
           <div class="icon">📤</div>
           <h3>Отправитель</h3>
-          <p>Создать offer</p>
+          <p>Создать QR с offer</p>
         </div>
         <div class="home-card" id="joinRoom">
           <div class="icon">📥</div>
           <h3>Получатель</h3>
-          <p>Принять offer</p>
+          <p>Сканировать offer</p>
         </div>
       </div>
     </div>
@@ -120,17 +121,18 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 
   <div class="screen" id="screen-sender">
     <div class="panel">
-      <div class="panel-title">📤 Шаг 1: Offer создан</div>
-      <p style="color:var(--muted);margin-bottom:12px">Скопируй этот текст или покажи QR-код получателю:</p>
+      <div class="panel-title">📤 Шаг 1: Покажи QR получателю</div>
+      <p style="color:var(--muted);margin-bottom:12px">Отсканируй этот QR-код на втором устройстве:</p>
       <div class="qr-container" id="offerQr"></div>
+      <p style="color:var(--muted);font-size:.85rem;text-align:center">Или скопируй текст ниже:</p>
       <textarea class="sdp-area" id="offerText" readonly></textarea>
       <button class="copy-btn" id="copyOfferBtn">📋 Скопировать offer</button>
     </div>
 
     <div class="panel">
-      <div class="panel-title">📤 Шаг 2: Вставь answer</div>
-      <p style="color:var(--muted);margin-bottom:12px">Получатель создаст answer. Скопируй его и вставь сюда:</p>
-      <textarea class="sdp-area" id="answerInput" placeholder="Вставь answer сюда..."></textarea>
+      <div class="panel-title">📤 Шаг 2: Отсканируй answer</div>
+      <p style="color:var(--muted);margin-bottom:12px">После того как получатель создаст answer, отсканируй его QR или вставь текст:</p>
+      <textarea class="sdp-area" id="answerInput" placeholder="Вставь answer сюда или отсканируй QR..."></textarea>
       <button class="copy-btn" id="connectBtn">🔗 Подключиться</button>
       <button class="copy-btn secondary" id="backBtn1">← Назад</button>
       <div class="status-msg" id="senderStatus"></div>
@@ -154,18 +156,19 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 
   <div class="screen" id="screen-receiver">
     <div class="panel">
-      <div class="panel-title">📥 Шаг 1: Вставь offer</div>
-      <p style="color:var(--muted);margin-bottom:12px">Скопируй offer от отправителя и вставь сюда:</p>
-      <textarea class="sdp-area" id="offerInput" placeholder="Вставь offer сюда..."></textarea>
+      <div class="panel-title">📥 Шаг 1: Отсканируй offer</div>
+      <p style="color:var(--muted);margin-bottom:12px">Отсканируй QR-код от отправителя или вставь текст offer:</p>
+      <textarea class="sdp-area" id="offerInput" placeholder="Вставь offer сюда или отсканируй QR..."></textarea>
       <button class="copy-btn" id="acceptOfferBtn">✅ Принять offer</button>
       <button class="copy-btn secondary" id="backBtn2">← Назад</button>
       <div class="status-msg" id="receiverStatus"></div>
     </div>
 
     <div class="panel" id="receiverStep2" style="display:none">
-      <div class="panel-title">📥 Шаг 2: Answer создан</div>
-      <p style="color:var(--muted);margin-bottom:12px">Скопируй этот answer и передай отправителю:</p>
+      <div class="panel-title">📥 Шаг 2: Покажи QR отправителю</div>
+      <p style="color:var(--muted);margin-bottom:12px">Отсканируй этот QR-код на первом устройстве:</p>
       <div class="qr-container" id="answerQr"></div>
+      <p style="color:var(--muted);font-size:.85rem;text-align:center">Или скопируй текст ниже:</p>
       <textarea class="sdp-area" id="answerText" readonly></textarea>
       <button class="copy-btn" id="copyAnswerBtn">📋 Скопировать answer</button>
     </div>
@@ -209,6 +212,20 @@ function formatSize(bytes){
   return (bytes/1073741824).toFixed(2)+' GB';
 }
 
+/* Сжатие/распаковка для QR */
+function compressData(data){
+  const json=JSON.stringify(data);
+  const compressed=pako.deflate(json,{level:9});
+  return btoa(String.fromCharCode(...compressed));
+}
+function decompressData(base64){
+  const binary=atob(base64);
+  const bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+  const decompressed=pako.inflate(bytes);
+  return JSON.parse(new TextDecoder().decode(decompressed));
+}
+
 /* ===== WEBRTC ===== */
 const RTC_CONFIG={
   iceServers:[
@@ -237,27 +254,33 @@ document.getElementById('createRoom').onclick=async()=>{
   const offer=await pc.createOffer();
   await pc.setLocalDescription(offer);
 
-  // Ждём ICE-кандидаты
+  // Ждём ICE-кандидаты (до 3 сек)
   await new Promise(resolve=>{
     if(pc.iceGatheringState==='complete')resolve();
     else pc.onicegatheringstatechange=()=>{
       if(pc.iceGatheringState==='complete')resolve();
     };
-    setTimeout(resolve,3000); // Таймаут 3 сек
+    setTimeout(resolve,3000);
   });
 
-  const offerStr=JSON.stringify(pc.localDescription);
-  document.getElementById('offerText').value=offerStr;
+  const offerData=pc.localDescription;
+  const compressed=compressData(offerData);
+  document.getElementById('offerText').value=compressed;
 
-  QRCode.toDataURL(offerStr,{width:440,margin:2,color:{dark:'#000000',light:'#ffffff'}},(err,url)=>{
-    if(err){toast('QR ошибка');return;}
+  QRCode.toDataURL(compressed,{
+    width:440,
+    margin:2,
+    color:{dark:'#000000',light:'#ffffff'},
+    errorCorrectionLevel:'M'
+  },(err,url)=>{
+    if(err){toast('QR ошибка: '+err.message);return;}
     const img=document.createElement('img');
     img.src=url;
     document.getElementById('offerQr').innerHTML='';
     document.getElementById('offerQr').appendChild(img);
   });
 
-  toast('Offer создан!');
+  toast('QR создан! Покажи его получателю.');
 };
 
 document.getElementById('copyOfferBtn').onclick=()=>{
@@ -270,7 +293,7 @@ document.getElementById('connectBtn').onclick=async()=>{
   if(!answerStr)return alert('Вставь answer');
 
   try{
-    const answer=JSON.parse(answerStr);
+    const answer=decompressData(answerStr);
     await pc.setRemoteDescription(answer);
     document.getElementById('senderStatus').textContent='✅ Соединение установлено!';
     document.getElementById('senderStatus').classList.add('success');
@@ -296,7 +319,7 @@ document.getElementById('acceptOfferBtn').onclick=async()=>{
   if(!offerStr)return alert('Вставь offer');
 
   try{
-    const offer=JSON.parse(offerStr);
+    const offer=decompressData(offerStr);
     pc=new RTCPeerConnection(RTC_CONFIG);
 
     pc.ondatachannel=e=>{
@@ -317,11 +340,17 @@ document.getElementById('acceptOfferBtn').onclick=async()=>{
       setTimeout(resolve,3000);
     });
 
-    const answerStr=JSON.stringify(pc.localDescription);
-    document.getElementById('answerText').value=answerStr;
+    const answerData=pc.localDescription;
+    const compressed=compressData(answerData);
+    document.getElementById('answerText').value=compressed;
 
-    QRCode.toDataURL(answerStr,{width:440,margin:2,color:{dark:'#000000',light:'#ffffff'}},(err,url)=>{
-      if(err){toast('QR ошибка');return;}
+    QRCode.toDataURL(compressed,{
+      width:440,
+      margin:2,
+      color:{dark:'#000000',light:'#ffffff'},
+      errorCorrectionLevel:'M'
+    },(err,url)=>{
+      if(err){toast('QR ошибка: '+err.message);return;}
       const img=document.createElement('img');
       img.src=url;
       document.getElementById('answerQr').innerHTML='';
@@ -329,9 +358,9 @@ document.getElementById('acceptOfferBtn').onclick=async()=>{
     });
 
     document.getElementById('receiverStep2').style.display='block';
-    document.getElementById('receiverStatus').textContent='✅ Answer создан!';
+    document.getElementById('receiverStatus').textContent='✅ QR создан! Покажи его отправителю.';
     document.getElementById('receiverStatus').classList.add('success');
-    toast('Answer создан!');
+    toast('QR с answer создан!');
   }catch(e){
     document.getElementById('receiverStatus').textContent='❌ Ошибка: '+e.message;
     document.getElementById('receiverStatus').classList.add('error');
