@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P2P Drop · Kizamia</title>
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<style>
+:root{
+  --bg:#f4ebd9;--text:#3e2723;--accent:#ff1744;--panel:rgba(244,235,217,.95);
+  --input:rgba(255,255,255,.6);--border:#3e2723;--blur:none;--glass-border:2px solid transparent;
+  --shadow:rgba(0,0,0,.1);--muted:rgba(62,39,35,.55);
+  --ok:#10b981;--warn:#f59e0b;--err:#ef4444;--info:#3b82f6;
+}
+[data-theme="dark"]{
+  --bg:#1a1209;--text:#e6d5c3;--accent:#ffeb3b;--panel:rgba(38,26,18,.92);
+  --input:rgba(0,0,0,.4);--border:#4a3527;--shadow:rgba(0,0,0,.5);
+  --muted:rgba(230,213,195,.5);
+}
+[data-theme="glass"]{
+  --bg:#e2e8f0;--text:#2d3748;--accent:#4299e1;--panel:rgba(255,255,255,.15);
+  --input:rgba(255,255,255,.25);--border:rgba(255,255,255,.85);--blur:blur(22px);
+  --glass-border:1.5px solid rgba(255,255,255,.8);--shadow:rgba(0,0,0,.08);
+  --muted:rgba(45,55,72,.55);
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh;padding:20px;transition:background .3s,color .3s}
+body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,transparent 40%),radial-gradient(circle at 80% 70%,#b8d4e3 0%,transparent 50%),linear-gradient(135deg,#e2e8f0,#cbd5e1);background-size:150% 150%;animation:gBG 20s ease-in-out infinite alternate}
+@keyframes gBG{0%{background-position:0 0}100%{background-position:100% 100%}}
+.wrap{max-width:900px;margin:0 auto}
+
+.hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px}
+.logo{font-size:1.5rem;font-weight:900;letter-spacing:-.5px;display:flex;align-items:center;gap:10px}
+.hdr-actions{display:flex;gap:10px}
+.icon-btn{background:var(--panel);color:var(--text);border:var(--glass-border);border-radius:50%;width:44px;height:44px;cursor:pointer;backdrop-filter:var(--blur);box-shadow:0 4px 15px var(--shadow);font-size:1.1rem;transition:all .2s}
+.icon-btn:hover{border-color:var(--accent);transform:translateY(-2px)}
+
+.panel{background:var(--panel);border:var(--glass-border);border-radius:20px;padding:24px;backdrop-filter:var(--blur);box-shadow:0 8px 30px var(--shadow);margin-bottom:20px}
+.panel-title{font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+
+/* Screens */
+.screen{display:none}.screen.on{display:block}
+
+/* Home */
+.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:600px){.home-grid{grid-template-columns:1fr}}
+.home-card{background:var(--input);border:2px dashed var(--border);border-radius:16px;padding:32px;text-align:center;cursor:pointer;transition:all .2s}
+.home-card:hover{border-color:var(--accent);transform:translateY(-4px);box-shadow:0 8px 30px var(--shadow)}
+.home-card .icon{font-size:3rem;margin-bottom:12px}
+.home-card h3{font-size:1.2rem;margin-bottom:8px}
+.home-card p{font-size:.85rem;color:var(--muted)}
+
+/* Room */
+.room-info{text-align:center;padding:20px}
+.room-id{font-family:ui-monospace,monospace;font-size:1.5rem;font-weight:900;color:var(--accent);margin:16px 0;padding:12px;background:var(--input);border-radius:12px;word-break:break-all}
+.qr-container{display:flex;justify-content:center;margin:20px 0}
+.qr-container canvas{border-radius:12px;background:#fff;padding:10px}
+.copy-btn{background:var(--accent);color:#fff;border:none;padding:10px 20px;border-radius:10px;font-weight:700;cursor:pointer;margin:8px;transition:all .2s}
+.copy-btn:hover{opacity:.9;transform:translateY(-1px)}
+.copy-btn.secondary{background:var(--input);color:var(--text);border:1.5px solid var(--border)}
+
+/* Connect */
+.connect-form{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.connect-input{flex:1;min-width:250px;background:var(--input);border:1.5px solid var(--border);border-radius:12px;padding:12px 16px;color:var(--text);font-size:1rem;font-family:ui-monospace,monospace;outline:none}
+.connect-input:focus{border-color:var(--accent)}
+.connect-btn{background:var(--accent);color:#fff;border:none;padding:12px 24px;border-radius:12px;font-weight:700;cursor:pointer;font-size:.95rem;transition:all .2s}
+.connect-btn:hover{opacity:.9}
+.connect-btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* Transfer */
+.transfer-area{border:2px dashed var(--border);border-radius:16px;padding:40px;text-align:center;transition:all .2s;cursor:pointer;margin-bottom:20px}
+.transfer-area:hover,.transfer-area.dragover{border-color:var(--accent);background:var(--input)}
+.transfer-area .icon{font-size:3rem;margin-bottom:12px}
+.transfer-area p{color:var(--muted);font-size:.9rem}
+
+.text-send{display:flex;gap:12px;margin-bottom:20px}
+.text-input{flex:1;background:var(--input);border:1.5px solid var(--border);border-radius:12px;padding:12px;color:var(--text);font-size:.95rem;outline:none;resize:vertical;min-height:80px}
+.text-input:focus{border-color:var(--accent)}
+
+.peers-list{margin-bottom:20px}
+.peer-item{background:var(--input);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.peer-item .name{font-weight:700}
+.peer-item .status{font-size:.75rem;color:var(--ok)}
+
+.transfers-list{max-height:400px;overflow-y:auto}
+.transfer-item{background:var(--input);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px}
+.transfer-item .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.transfer-item .name{font-weight:700;font-size:.9rem}
+.transfer-item .size{font-size:.75rem;color:var(--muted)}
+.transfer-item .progress{height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:8px}
+.transfer-item .progress-bar{height:100%;background:var(--accent);transition:width .3s}
+.transfer-item .actions{display:flex;gap:8px;margin-top:10px}
+.transfer-item .actions button{background:var(--accent);color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:.75rem;font-weight:700;cursor:pointer}
+.transfer-item .actions button:hover{opacity:.9}
+
+.status-msg{text-align:center;padding:20px;color:var(--muted);font-size:.9rem}
+.status-msg.error{color:var(--err)}
+.status-msg.success{color:var(--ok)}
+
+.foot{text-align:center;font-size:.8rem;color:var(--muted);margin-top:30px}
+.foot a{color:var(--text);text-decoration:none;font-weight:700}
+.foot a:hover{color:var(--accent)}
+
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--accent);color:#fff;padding:12px 24px;border-radius:12px;font-weight:700;opacity:0;transition:all .3s;z-index:999;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body data-theme="light">
+<div class="wrap">
+
+  <div class="hdr">
+    <div class="logo">📡 P2P Drop</div>
+    <div class="hdr-actions">
+      <button class="icon-btn" id="themeBtn" title="Тема">☀️</button>
+    </div>
+  </div>
+
+  <!-- HOME SCREEN -->
+  <div class="screen on" id="screen-home">
+    <div class="panel">
+      <div class="panel-title">🚀 Начать передачу</div>
+      <div class="home-grid">
+        <div class="home-card" id="createRoom">
+          <div class="icon">📤</div>
+          <h3>Создать комнату</h3>
+          <p>Другие подключатся к тебе</p>
+        </div>
+        <div class="home-card" id="joinRoom">
+          <div class="icon">📥</div>
+          <h3>Подключиться</h3>
+          <p>Введи ID комнаты</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROOM SCREEN (Creator) -->
+  <div class="screen" id="screen-room">
+    <div class="panel">
+      <div class="panel-title">📤 Комната создана</div>
+      <div class="room-info">
+        <p style="color:var(--muted);margin-bottom:8px">ID комнаты (поделись с другими):</p>
+        <div class="room-id" id="roomIdDisplay">—</div>
+        <div class="qr-container" id="qrContainer"></div>
+        <div>
+          <button class="copy-btn" id="copyIdBtn">📋 Скопировать ID</button>
+          <button class="copy-btn secondary" id="backBtn">← Назад</button>
+        </div>
+        <div class="status-msg" id="roomStatus">Ожидание подключений...</div>
+      </div>
+    </div>
+    <div class="panel" id="transferPanel" style="display:none">
+      <div class="panel-title">📁 Передача файлов</div>
+      <div class="peers-list" id="peersList"></div>
+      <div class="transfer-area" id="dropZone">
+        <div class="icon">📎</div>
+        <p><b>Перетащи файлы сюда</b> или кликни для выбора</p>
+        <input type="file" id="fileInput" multiple style="display:none">
+      </div>
+      <div class="text-send">
+        <textarea class="text-input" id="textInput" placeholder="Или отправь текст..."></textarea>
+        <button class="connect-btn" id="sendTextBtn">📤 Отправить</button>
+      </div>
+      <div class="transfers-list" id="transfersList"></div>
+    </div>
+  </div>
+
+  <!-- JOIN SCREEN -->
+  <div class="screen" id="screen-join">
+    <div class="panel">
+      <div class="panel-title">📥 Подключение к комнате</div>
+      <div class="connect-form">
+        <input type="text" class="connect-input" id="roomIdInput" placeholder="Введи ID комнаты" maxlength="50">
+        <button class="connect-btn" id="connectBtn">Подключиться</button>
+      </div>
+      <button class="copy-btn secondary" id="backBtn2">← Назад</button>
+      <div class="status-msg" id="joinStatus"></div>
+    </div>
+    <div class="panel" id="joinTransferPanel" style="display:none">
+      <div class="panel-title">📁 Приём файлов</div>
+      <div class="status-msg" id="joinPeerStatus">Подключено</div>
+      <div class="transfers-list" id="joinTransfersList"></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    проект был написан <a href="https://github.com/zloba010" target="_blank" rel="noopener">kizamia</a>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== ТЕМЫ ===== */
+const TH=['light','dark','glass'],TI=['☀️','🌙','💎'];
+let ti=Math.max(0,TH.indexOf(localStorage.getItem('p2pDropTheme')||'light'));
+function applyTheme(){document.body.dataset.theme=TH[ti];document.getElementById('themeBtn').textContent=TI[ti];localStorage.setItem('p2pDropTheme',TH[ti]);}
+document.getElementById('themeBtn').onclick=()=>{ti=(ti+1)%3;applyTheme();};
+applyTheme();
+
+/* ===== УТИЛИТЫ ===== */
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.getElementById('screen-'+id).classList.add('on');
+}
+function formatSize(bytes){
+  if(bytes<1024)return bytes+' B';
+  if(bytes<1048576)return (bytes/1024).toFixed(1)+' KB';
+  if(bytes<1073741824)return (bytes/1048576).toFixed(1)+' MB';
+  return (bytes/1073741824).toFixed(2)+' GB';
+}
+function generateId(){
+  return 'p2p-'+Math.random().toString(36).substr(2,9);
+}
+
+/* ===== P2P ЛОГИКА ===== */
+let peer=null;
+let connections=[];
+let myRole=null; // 'host' или 'client'
+
+// Создать комнату
+document.getElementById('createRoom').onclick=()=>{
+  const roomId=generateId();
+  myRole='host';
+  
+  peer=new Peer(roomId,{
+    debug:1,
+    config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}
+  });
+  
+  peer.on('open',id=>{
+    document.getElementById('roomIdDisplay').textContent=id;
+    showScreen('room');
+    
+    // Генерация QR
+    QRCode.toCanvas(document.getElementById('qrContainer'),id,{
+      width:200,
+      margin:2,
+      color:{dark:'#000000',light:'#ffffff'}
+    },err=>{
+      if(err)console.error('QR error:',err);
+    });
+    
+    document.getElementById('roomStatus').textContent='Ожидание подключений...';
+  });
+  
+  peer.on('connection',conn=>{
+    setupConnection(conn);
+    document.getElementById('roomStatus').textContent=`Подключено: ${connections.length} устройств`;
+    document.getElementById('transferPanel').style.display='block';
+    updatePeersList();
+    toast('Новое устройство подключилось!');
+  });
+  
+  peer.on('error',err=>{
+    console.error('Peer error:',err);
+    document.getElementById('roomStatus').textContent='Ошибка: '+err.type;
+    document.getElementById('roomStatus').classList.add('error');
+  });
+};
+
+// Подключиться к комнате
+document.getElementById('joinRoom').onclick=()=>{
+  showScreen('join');
+};
+
+document.getElementById('connectBtn').onclick=()=>{
+  const roomId=document.getElementById('roomIdInput').value.trim();
+  if(!roomId)return alert('Введи ID комнаты');
+  
+  myRole='client';
+  document.getElementById('joinStatus').textContent='Подключение...';
+  
+  peer=new Peer({
+    debug:1,
+    config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}
+  });
+  
+  peer.on('open',()=>{
+    const conn=peer.connect(roomId,{reliable:true});
+    
+    conn.on('open',()=>{
+      setupConnection(conn);
+      document.getElementById('joinStatus').textContent='✅ Подключено!';
+      document.getElementById('joinStatus').classList.add('success');
+      document.getElementById('joinTransferPanel').style.display='block';
+      toast('Подключено к комнате!');
+    });
+    
+    conn.on('error',err=>{
+      document.getElementById('joinStatus').textContent='Ошибка: '+err;
+      document.getElementById('joinStatus').classList.add('error');
+    });
+  });
+  
+  peer.on('error',err=>{
+    console.error('Peer error:',err);
+    document.getElementById('joinStatus').textContent='Ошибка подключения: '+err.type;
+    document.getElementById('joinStatus').classList.add('error');
+  });
+};
+
+function setupConnection(conn){
+  connections.push(conn);
+  
+  conn.on('data',data=>{
+    if(data.type==='file'){
+      receiveFile(data);
+    }else if(data.type==='text'){
+      receiveText(data);
+    }
+  });
+  
+  conn.on('close',()=>{
+    connections=connections.filter(c=>c!==conn);
+    updatePeersList();
+    toast('Устройство отключилось');
+  });
+}
+
+function updatePeersList(){
+  const list=document.getElementById('peersList');
+  if(!list)return;
+  list.innerHTML=connections.map((c,i)=>`
+    <div class="peer-item">
+      <span class="name">Устройство ${i+1}</span>
+      <span class="status">● Онлайн</span>
+    </div>
+  `).join('');
+}
+
+/* ===== ОТПРАВКА ФАЙЛОВ ===== */
+document.getElementById('dropZone').onclick=()=>{
+  document.getElementById('fileInput').click();
+};
+
+document.getElementById('fileInput').onchange=e=>{
+  sendFiles(e.target.files);
+};
+
+['dragenter','dragover'].forEach(evt=>{
+  document.getElementById('dropZone').addEventListener(evt,e=>{
+    e.preventDefault();
+    e.currentTarget.classList.add('dragover');
+  });
+});
+['dragleave','drop'].forEach(evt=>{
+  document.getElementById('dropZone').addEventListener(evt,e=>{
+    e.preventDefault();
+    e.currentTarget.classList.remove('dragover');
+  });
+});
+document.getElementById('dropZone').addEventListener('drop',e=>{
+  sendFiles(e.dataTransfer.files);
+});
+
+function sendFiles(files){
+  if(connections.length===0)return toast('Нет подключённых устройств');
+  
+  Array.from(files).forEach(file=>{
+    const transferId=Date.now()+'-'+Math.random().toString(36).substr(2,5);
+    const chunkSize=64*1024; // 64KB chunks
+    let offset=0;
+    
+    const transfer={
+      id:transferId,
+      name:file.name,
+      size:file.size,
+      type:'file',
+      progress:0,
+      status:'sending'
+    };
+    
+    addTransferToUI(transfer,'transfersList');
+    
+    const sendChunk=()=>{
+      const chunk=file.slice(offset,offset+chunkSize);
+      const reader=new FileReader();
+      reader.onload=e=>{
+        const data={
+          type:'file',
+          transferId,
+          name:file.name,
+          size:file.size,
+          chunk:e.target.result,
+          offset,
+          totalChunks:Math.ceil(file.size/chunkSize),
+          chunkIndex:Math.floor(offset/chunkSize)
+        };
+        
+        connections.forEach(conn=>{
+          if(conn.open)conn.send(data);
+        });
+        
+        offset+=chunkSize;
+        transfer.progress=Math.min(100,(offset/file.size)*100);
+        updateTransferProgress(transferId,transfer.progress);
+        
+        if(offset<file.size){
+          setTimeout(sendChunk,50); // Небольшая задержка для стабильности
+        }else{
+          transfer.status='complete';
+          updateTransferStatus(transferId,'complete');
+          toast('Файл отправлен: '+file.name);
+        }
+      };
+      reader.readAsArrayBuffer(chunk);
+    };
+    
+    sendChunk();
+  });
+}
+
+/* ===== ОТПРАВКА ТЕКСТА ===== */
+document.getElementById('sendTextBtn').onclick=()=>{
+  const text=document.getElementById('textInput').value.trim();
+  if(!text)return;
+  if(connections.length===0)return toast('Нет подключённых устройств');
+  
+  const data={type:'text',text,timestamp:Date.now()};
+  connections.forEach(conn=>{if(conn.open)conn.send(data);});
+  
+  document.getElementById('textInput').value='';
+  toast('Текст отправлен');
+};
+
+/* ===== ПРИЁМ ФАЙЛОВ ===== */
+const receivingFiles={};
+
+function receiveFile(data){
+  const {transferId,name,size,chunk,offset,totalChunks,chunkIndex}=data;
+  
+  if(!receivingFiles[transferId]){
+    receivingFiles[transferId]={
+      chunks:new Array(totalChunks),
+      received:0,
+      name,size,totalChunks
+    };
+  }
+  
+  const rf=receivingFiles[transferId];
+  rf.chunks[chunkIndex]=chunk;
+  rf.received++;
+  
+  const progress=(rf.received/rf.totalChunks)*100;
+  addTransferToUI({id:transferId,name,size,progress,status:'receiving'},'joinTransfersList');
+  updateTransferProgress(transferId,progress,'joinTransfersList');
+  
+  if(rf.received===rf.totalChunks){
+    const blob=new Blob(rf.chunks);
+    const url=URL.createObjectURL(blob);
+    rf.url=url;
+    rf.status='complete';
+    updateTransferStatus(transferId,'complete','joinTransfersList');
+    toast('Файл получен: '+name);
+  }
+}
+
+function receiveText(data){
+  const div=document.createElement('div');
+  div.className='transfer-item';
+  div.innerHTML=`
+    <div class="header">
+      <span class="name">📝 Текст</span>
+      <span class="size">${new Date(data.timestamp).toLocaleTimeString('ru-RU')}</span>
+    </div>
+    <div style="margin-top:8px;padding:10px;background:var(--input);border-radius:8px;font-size:.9rem;white-space:pre-wrap;word-break:break-word">${data.text}</div>
+    <div class="actions">
+      <button onclick="navigator.clipboard.writeText(this.parentElement.previousElementSibling.textContent);toast('Скопировано')">📋 Копировать</button>
+    </div>
+  `;
+  document.getElementById('joinTransfersList').prepend(div);
+}
+
+/* ===== UI ФУНКЦИИ ===== */
+function addTransferToUI(transfer,listId){
+  const list=document.getElementById(listId);
+  if(!list)return;
+  if(document.getElementById('transfer-'+transfer.id))return;
+  
+  const div=document.createElement('div');
+  div.className='transfer-item';
+  div.id='transfer-'+transfer.id;
+  div.innerHTML=`
+    <div class="header">
+      <span class="name">${transfer.name}</span>
+      <span class="size">${formatSize(transfer.size)}</span>
+    </div>
+    <div class="progress"><div class="progress-bar" style="width:0%"></div></div>
+    <div class="actions" style="display:none">
+      <button class="download-btn">⬇️ Скачать</button>
+    </div>
+  `;
+  list.prepend(div);
+}
+
+function updateTransferProgress(id,progress,listId='transfersList'){
+  const el=document.getElementById('transfer-'+id);
+  if(!el)return;
+  const bar=el.querySelector('.progress-bar');
+  if(bar)bar.style.width=progress+'%';
+}
+
+function updateTransferStatus(id,status,listId='transfersList'){
+  const el=document.getElementById('transfer-'+id);
+  if(!el)return;
+  const actions=el.querySelector('.actions');
+  if(actions){
+    actions.style.display='flex';
+    if(status==='complete'){
+      const btn=actions.querySelector('.download-btn');
+      if(btn){
+        btn.onclick=()=>{
+          const rf=receivingFiles[id];
+          if(rf&&rf.url){
+            const a=document.createElement('a');
+            a.href=rf.url;
+            a.download=rf.name;
+            a.click();
+          }
+        };
+      }
+    }
+  }
+}
+
+/* ===== НАВИГАЦИЯ ===== */
+document.getElementById('copyIdBtn').onclick=()=>{
+  const id=document.getElementById('roomIdDisplay').textContent;
+  navigator.clipboard.writeText(id);
+  toast('ID скопирован!');
+};
+
+document.getElementById('backBtn').onclick=document.getElementById('backBtn2').onclick=()=>{
+  if(peer)peer.destroy();
+  peer=null;
+  connections=[];
+  showScreen('home');
+  document.getElementById('transferPanel').style.display='none';
+  document.getElementById('joinTransferPanel').style.display='none';
+  document.getElementById('roomStatus').textContent='Ожидание подключений...';
+  document.getElementById('roomStatus').classList.remove('error');
+  document.getElementById('joinStatus').textContent='';
+  document.getElementById('joinStatus').classList.remove('error','success');
+};
+</script>
+</body>
+</html>
