@@ -6,6 +6,7 @@
 <title>P2P Drop · Kizamia</title>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
 :root{
   --bg:#f4ebd9;--text:#3e2723;--accent:#ff1744;--panel:rgba(244,235,217,.95);
@@ -49,15 +50,15 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 .home-card h3{font-size:1.2rem;margin-bottom:8px}
 .home-card p{font-size:.85rem;color:var(--muted)}
 
-.qr-container{display:flex;justify-content:center;margin:20px 0}
-.qr-container img{border-radius:12px;background:#fff;padding:10px;max-width:100%}
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:20px 0}
+.qr-item{text-align:center;background:var(--input);border-radius:12px;padding:12px}
+.qr-item img{border-radius:8px;background:#fff;padding:8px;max-width:100%;display:block;margin:0 auto}
+.qr-item .label{font-size:.8rem;font-weight:700;margin-top:8px;color:var(--muted)}
 
-.copy-btn{background:var(--accent);color:#fff;border:none;padding:10px 20px;border-radius:10px;font-weight:700;cursor:pointer;margin:8px;transition:all .2s}
+.copy-btn{background:var(--accent);color:#fff;border:none;padding:10px 20px;border-radius:10px;font-weight:700;cursor:pointer;margin:8px;transition:all .2s;font-size:.9rem}
 .copy-btn:hover{opacity:.9;transform:translateY(-1px)}
 .copy-btn.secondary{background:var(--input);color:var(--text);border:1.5px solid var(--border)}
-
-.sdp-area{background:var(--input);border:1.5px solid var(--border);border-radius:12px;padding:12px;font-family:ui-monospace,monospace;font-size:.75rem;color:var(--text);min-height:100px;resize:vertical;width:100%;outline:none;margin:12px 0}
-.sdp-area:focus{border-color:var(--accent)}
+.copy-btn:disabled{opacity:.5;cursor:not-allowed}
 
 .transfer-area{border:2px dashed var(--border);border-radius:16px;padding:40px;text-align:center;transition:all .2s;cursor:pointer;margin-bottom:20px}
 .transfer-area:hover,.transfer-area.dragover{border-color:var(--accent);background:var(--input)}
@@ -79,9 +80,17 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 .transfer-item .actions button{background:var(--accent);color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:.75rem;font-weight:700;cursor:pointer}
 .transfer-item .actions button:hover{opacity:.9}
 
-.status-msg{text-align:center;padding:20px;color:var(--muted);font-size:.9rem}
-.status-msg.error{color:var(--err)}
-.status-msg.success{color:var(--ok)}
+.status-msg{text-align:center;padding:16px;color:var(--muted);font-size:.9rem;border-radius:10px;margin-top:12px}
+.status-msg.error{color:var(--err);background:rgba(239,68,68,.1)}
+.status-msg.success{color:var(--ok);background:rgba(16,185,129,.1)}
+.status-msg.info{color:var(--warn);background:rgba(245,158,11,.1)}
+
+.scan-progress{background:var(--input);border-radius:12px;padding:16px;margin:16px 0;text-align:center}
+.scan-progress .big{font-size:2rem;font-weight:900;color:var(--accent);margin:8px 0}
+.scan-progress .lbl{font-size:.85rem;color:var(--muted)}
+
+#reader{width:100%;max-width:500px;margin:0 auto;border-radius:12px;overflow:hidden}
+#reader video{border-radius:12px}
 
 .foot{text-align:center;font-size:.8rem;color:var(--muted);margin-top:30px}
 .foot a{color:var(--text);text-decoration:none;font-weight:700}
@@ -89,6 +98,11 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 
 .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--accent);color:#fff;padding:12px 24px;border-radius:12px;font-weight:700;opacity:0;transition:all .3s;z-index:999;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.diag{background:var(--input);border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:12px;font-size:.8rem;font-family:ui-monospace,monospace;max-height:150px;overflow-y:auto}
+.diag .line{margin-bottom:4px;color:var(--muted)}
+.diag .line.ok{color:var(--ok)}
+.diag .line.err{color:var(--err)}
 </style>
 </head>
 <body data-theme="light">
@@ -116,24 +130,30 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
           <p>Сканировать offer</p>
         </div>
       </div>
+      <div class="diag" id="homeDiag"></div>
     </div>
   </div>
 
+  <!-- SENDER -->
   <div class="screen" id="screen-sender">
     <div class="panel">
       <div class="panel-title">📤 Шаг 1: Покажи QR получателю</div>
-      <p style="color:var(--muted);margin-bottom:12px">Отсканируй этот QR-код на втором устройстве:</p>
-      <div class="qr-container" id="offerQr"></div>
-      <p style="color:var(--muted);font-size:.85rem;text-align:center">Или скопируй текст ниже:</p>
-      <textarea class="sdp-area" id="offerText" readonly></textarea>
-      <button class="copy-btn" id="copyOfferBtn">📋 Скопировать offer</button>
+      <div id="senderQrLoading" style="text-align:center;padding:20px;color:var(--muted)">Генерация QR...</div>
+      <div class="qr-grid" id="offerQrGrid" style="display:none"></div>
+      <div class="status-msg info" id="senderQrStatus" style="display:none"></div>
     </div>
 
     <div class="panel">
       <div class="panel-title">📤 Шаг 2: Отсканируй answer</div>
-      <p style="color:var(--muted);margin-bottom:12px">После того как получатель создаст answer, отсканируй его QR или вставь текст:</p>
-      <textarea class="sdp-area" id="answerInput" placeholder="Вставь answer сюда или отсканируй QR..."></textarea>
-      <button class="copy-btn" id="connectBtn">🔗 Подключиться</button>
+      <p style="color:var(--muted);margin-bottom:12px">Нажми кнопку и отсканируй QR с answer от получателя:</p>
+      <button class="copy-btn" id="scanAnswerBtn">📷 Сканировать answer</button>
+      <div id="reader1" style="margin-top:16px"></div>
+      <div class="scan-progress" id="scanProgress1" style="display:none">
+        <div class="lbl">Отсканировано</div>
+        <div class="big" id="scanCount1">0 / 0</div>
+        <div class="lbl">Наведи камеру на следующий QR</div>
+      </div>
+      <button class="copy-btn" id="connectBtn" style="display:none">🔗 Подключиться</button>
       <button class="copy-btn secondary" id="backBtn1">← Назад</button>
       <div class="status-msg" id="senderStatus"></div>
     </div>
@@ -154,23 +174,28 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
     </div>
   </div>
 
+  <!-- RECEIVER -->
   <div class="screen" id="screen-receiver">
     <div class="panel">
       <div class="panel-title">📥 Шаг 1: Отсканируй offer</div>
-      <p style="color:var(--muted);margin-bottom:12px">Отсканируй QR-код от отправителя или вставь текст offer:</p>
-      <textarea class="sdp-area" id="offerInput" placeholder="Вставь offer сюда или отсканируй QR..."></textarea>
-      <button class="copy-btn" id="acceptOfferBtn">✅ Принять offer</button>
+      <p style="color:var(--muted);margin-bottom:12px">Нажми кнопку и отсканируй все QR от отправителя:</p>
+      <button class="copy-btn" id="scanOfferBtn">📷 Сканировать offer</button>
+      <div id="reader2" style="margin-top:16px"></div>
+      <div class="scan-progress" id="scanProgress2" style="display:none">
+        <div class="lbl">Отсканировано</div>
+        <div class="big" id="scanCount2">0 / 0</div>
+        <div class="lbl">Наведи камеру на следующий QR</div>
+      </div>
+      <button class="copy-btn" id="acceptOfferBtn" style="display:none">✅ Принять offer и создать answer</button>
       <button class="copy-btn secondary" id="backBtn2">← Назад</button>
       <div class="status-msg" id="receiverStatus"></div>
     </div>
 
     <div class="panel" id="receiverStep2" style="display:none">
-      <div class="panel-title">📥 Шаг 2: Покажи QR отправителю</div>
-      <p style="color:var(--muted);margin-bottom:12px">Отсканируй этот QR-код на первом устройстве:</p>
-      <div class="qr-container" id="answerQr"></div>
-      <p style="color:var(--muted);font-size:.85rem;text-align:center">Или скопируй текст ниже:</p>
-      <textarea class="sdp-area" id="answerText" readonly></textarea>
-      <button class="copy-btn" id="copyAnswerBtn">📋 Скопировать answer</button>
+      <div class="panel-title">📥 Шаг 2: Покажи QR с answer</div>
+      <div id="receiverQrLoading" style="text-align:center;padding:20px;color:var(--muted)">Генерация QR...</div>
+      <div class="qr-grid" id="answerQrGrid" style="display:none"></div>
+      <div class="status-msg info" id="receiverQrStatus" style="display:none"></div>
     </div>
 
     <div class="panel" id="receiverTransfer" style="display:none">
@@ -211,8 +236,17 @@ function formatSize(bytes){
   if(bytes<1073741824)return (bytes/1048576).toFixed(1)+' MB';
   return (bytes/1073741824).toFixed(2)+' GB';
 }
+function diag(targetId,msg,type='info'){
+  const el=document.getElementById(targetId);
+  if(!el)return;
+  const line=document.createElement('div');
+  line.className='line '+type;
+  line.textContent=`[${new Date().toLocaleTimeString('ru-RU')}] ${msg}`;
+  el.appendChild(line);
+  el.scrollTop=el.scrollHeight;
+}
 
-/* Сжатие/распаковка для QR */
+/* Сжатие/распаковка */
 function compressData(data){
   const json=JSON.stringify(data);
   const compressed=pako.deflate(json,{level:9});
@@ -225,6 +259,27 @@ function decompressData(base64){
   const decompressed=pako.inflate(bytes);
   return JSON.parse(new TextDecoder().decode(decompressed));
 }
+
+/* Разбиение на чанки — 700 символов для надёжного QR */
+function splitIntoChunks(data,chunkSize=700){
+  const chunks=[];
+  for(let i=0;i<data.length;i+=chunkSize){
+    chunks.push(data.substr(i,chunkSize));
+  }
+  return chunks;
+}
+
+/* ===== ПРОВЕРКА БИБЛИОТЕК ===== */
+window.addEventListener('load',()=>{
+  if(typeof QRCode==='undefined')diag('homeDiag','❌ QRCode не загружен','err');
+  else diag('homeDiag','✓ QRCode загружен','ok');
+  if(typeof pako==='undefined')diag('homeDiag','❌ pako не загружен','err');
+  else diag('homeDiag','✓ pako загружен','ok');
+  if(typeof Html5Qrcode==='undefined')diag('homeDiag','❌ html5-qrcode не загружен','err');
+  else diag('homeDiag','✓ html5-qrcode загружен','ok');
+  if(!window.RTCPeerConnection)diag('homeDiag','❌ WebRTC не поддерживается','err');
+  else diag('homeDiag','✓ WebRTC поддерживается','ok');
+});
 
 /* ===== WEBRTC ===== */
 const RTC_CONFIG={
@@ -240,86 +295,137 @@ const RTC_CONFIG={
 let pc=null;
 let dataChannel=null;
 
-/* ===== SENDER ===== */
+/* ===== SENDER: создание offer ===== */
 document.getElementById('createRoom').onclick=async()=>{
   showScreen('sender');
   document.getElementById('senderTransfer').style.display='none';
   document.getElementById('senderStatus').textContent='';
   document.getElementById('senderStatus').className='status-msg';
-  
-  pc=new RTCPeerConnection(RTC_CONFIG);
-  dataChannel=pc.createDataChannel('transfer');
-  setupDataChannel(dataChannel);
-
-  const offer=await pc.createOffer();
-  await pc.setLocalDescription(offer);
-
-  // Ждём ICE-кандидаты (до 3 сек)
-  await new Promise(resolve=>{
-    if(pc.iceGatheringState==='complete')resolve();
-    else pc.onicegatheringstatechange=()=>{
-      if(pc.iceGatheringState==='complete')resolve();
-    };
-    setTimeout(resolve,3000);
-  });
-
-  const offerData=pc.localDescription;
-  const compressed=compressData(offerData);
-  document.getElementById('offerText').value=compressed;
-
-  QRCode.toDataURL(compressed,{
-    width:440,
-    margin:2,
-    color:{dark:'#000000',light:'#ffffff'},
-    errorCorrectionLevel:'M'
-  },(err,url)=>{
-    if(err){toast('QR ошибка: '+err.message);return;}
-    const img=document.createElement('img');
-    img.src=url;
-    document.getElementById('offerQr').innerHTML='';
-    document.getElementById('offerQr').appendChild(img);
-  });
-
-  toast('QR создан! Покажи его получателю.');
-};
-
-document.getElementById('copyOfferBtn').onclick=()=>{
-  navigator.clipboard.writeText(document.getElementById('offerText').value);
-  toast('Offer скопирован!');
-};
-
-document.getElementById('connectBtn').onclick=async()=>{
-  const answerStr=document.getElementById('answerInput').value.trim();
-  if(!answerStr)return alert('Вставь answer');
+  document.getElementById('senderQrLoading').style.display='block';
+  document.getElementById('offerQrGrid').style.display='none';
+  document.getElementById('senderQrStatus').style.display='none';
 
   try{
-    const answer=decompressData(answerStr);
-    await pc.setRemoteDescription(answer);
-    document.getElementById('senderStatus').textContent='✅ Соединение установлено!';
-    document.getElementById('senderStatus').classList.add('success');
-    document.getElementById('senderTransfer').style.display='block';
-    toast('Подключено!');
+    pc=new RTCPeerConnection(RTC_CONFIG);
+    dataChannel=pc.createDataChannel('transfer');
+    setupDataChannel(dataChannel);
+
+    const offer=await pc.createOffer();
+    await pc.setLocalDescription(offer);
+
+    await new Promise(resolve=>{
+      if(pc.iceGatheringState==='complete')resolve();
+      else pc.onicegatheringstatechange=()=>{
+        if(pc.iceGatheringState==='complete')resolve();
+      };
+      setTimeout(resolve,3000);
+    });
+
+    const offerData=pc.localDescription;
+    const compressed=compressData(offerData);
+    const chunks=splitIntoChunks(compressed,700);
+
+    const qrGrid=document.getElementById('offerQrGrid');
+    qrGrid.innerHTML='';
+
+    for(let i=0;i<chunks.length;i++){
+      const payload=JSON.stringify({c:i,t:chunks.length,d:chunks[i]});
+      await new Promise((resolve,reject)=>{
+        QRCode.toDataURL(payload,{
+          width:300,
+          margin:1,
+          color:{dark:'#000000',light:'#ffffff'},
+          errorCorrectionLevel:'L'
+        },(err,url)=>{
+          if(err){reject(err);return;}
+          const div=document.createElement('div');
+          div.className='qr-item';
+          div.innerHTML=`<img src="${url}"><div class="label">QR ${i+1} из ${chunks.length}</div>`;
+          qrGrid.appendChild(div);
+          resolve();
+        });
+      });
+    }
+
+    document.getElementById('senderQrLoading').style.display='none';
+    document.getElementById('offerQrGrid').style.display='grid';
+    const statusEl=document.getElementById('senderQrStatus');
+    statusEl.textContent=`📱 Покажи эти ${chunks.length} QR получателю. Он отсканирует их камерой.`;
+    statusEl.style.display='block';
+    toast(`QR создан! ${chunks.length} кодов.`);
   }catch(e){
+    document.getElementById('senderQrLoading').style.display='none';
     document.getElementById('senderStatus').textContent='❌ Ошибка: '+e.message;
     document.getElementById('senderStatus').classList.add('error');
   }
 };
 
-/* ===== RECEIVER ===== */
+/* ===== RECEIVER: сканирование offer ===== */
 document.getElementById('joinRoom').onclick=()=>{
   showScreen('receiver');
   document.getElementById('receiverStep2').style.display='none';
   document.getElementById('receiverTransfer').style.display='none';
   document.getElementById('receiverStatus').textContent='';
-  document.getElementById('receiverStatus').className='status-msg';
+  document.getElementById('receiverQrLoading').style.display='none';
+  document.getElementById('answerQrGrid').style.display='none';
 };
 
-document.getElementById('acceptOfferBtn').onclick=async()=>{
-  const offerStr=document.getElementById('offerInput').value.trim();
-  if(!offerStr)return alert('Вставь offer');
+let scannedChunks1=[];
+let expectedTotal1=0;
+let html5QrCode1=null;
 
+document.getElementById('scanOfferBtn').onclick=async()=>{
+  scannedChunks1=[];
+  expectedTotal1=0;
+  document.getElementById('scanProgress2').style.display='none';
+  document.getElementById('acceptOfferBtn').style.display='none';
+  document.getElementById('receiverStatus').textContent='';
+
+  const readerDiv=document.getElementById('reader2');
+  readerDiv.innerHTML='';
+
+  html5QrCode1=new Html5Qrcode("reader2");
   try{
-    const offer=decompressData(offerStr);
+    await html5QrCode1.start(
+      {facingMode:"environment"},
+      {fps:10,qrbox:{width:250,height:250}},
+      onScanSuccess1,
+      ()=>{}
+    );
+    document.getElementById('receiverStatus').textContent='📷 Камера активна. Наведи на первый QR.';
+  }catch(e){
+    document.getElementById('receiverStatus').textContent='❌ Ошибка камеры: '+e.message;
+    document.getElementById('receiverStatus').classList.add('error');
+  }
+};
+
+function onScanSuccess1(decodedText){
+  try{
+    const parsed=JSON.parse(decodedText);
+    if(typeof parsed.c!=='number'||typeof parsed.t!=='number'||!parsed.d){
+      return; // не наш формат
+    }
+    scannedChunks1[parsed.c]=parsed.d;
+    expectedTotal1=parsed.t;
+    const scanned=scannedChunks1.filter(x=>x!==undefined).length;
+    document.getElementById('scanProgress2').style.display='block';
+    document.getElementById('scanCount2').textContent=`${scanned} / ${expectedTotal1}`;
+
+    if(scanned===expectedTotal1){
+      html5QrCode1.stop().catch(()=>{});
+      html5QrCode1.clear();
+      document.getElementById('acceptOfferBtn').style.display='inline-block';
+      document.getElementById('receiverStatus').textContent='✅ Все QR отсканированы! Нажми "Принять offer".';
+      document.getElementById('receiverStatus').classList.add('success');
+      toast('Все QR получены!');
+    }
+  }catch(e){}
+}
+
+document.getElementById('acceptOfferBtn').onclick=async()=>{
+  try{
+    const fullData=scannedChunks1.join('');
+    const offer=decompressData(fullData);
     pc=new RTCPeerConnection(RTC_CONFIG);
 
     pc.ondatachannel=e=>{
@@ -331,7 +437,6 @@ document.getElementById('acceptOfferBtn').onclick=async()=>{
     const answer=await pc.createAnswer();
     await pc.setLocalDescription(answer);
 
-    // Ждём ICE-кандидаты
     await new Promise(resolve=>{
       if(pc.iceGatheringState==='complete')resolve();
       else pc.onicegatheringstatechange=()=>{
@@ -342,34 +447,104 @@ document.getElementById('acceptOfferBtn').onclick=async()=>{
 
     const answerData=pc.localDescription;
     const compressed=compressData(answerData);
-    document.getElementById('answerText').value=compressed;
+    const chunks=splitIntoChunks(compressed,700);
 
-    QRCode.toDataURL(compressed,{
-      width:440,
-      margin:2,
-      color:{dark:'#000000',light:'#ffffff'},
-      errorCorrectionLevel:'M'
-    },(err,url)=>{
-      if(err){toast('QR ошибка: '+err.message);return;}
-      const img=document.createElement('img');
-      img.src=url;
-      document.getElementById('answerQr').innerHTML='';
-      document.getElementById('answerQr').appendChild(img);
-    });
+    const qrGrid=document.getElementById('answerQrGrid');
+    qrGrid.innerHTML='';
 
+    for(let i=0;i<chunks.length;i++){
+      const payload=JSON.stringify({c:i,t:chunks.length,d:chunks[i]});
+      await new Promise((resolve,reject)=>{
+        QRCode.toDataURL(payload,{
+          width:300,margin:1,color:{dark:'#000000',light:'#ffffff'},errorCorrectionLevel:'L'
+        },(err,url)=>{
+          if(err){reject(err);return;}
+          const div=document.createElement('div');
+          div.className='qr-item';
+          div.innerHTML=`<img src="${url}"><div class="label">QR ${i+1} из ${chunks.length}</div>`;
+          qrGrid.appendChild(div);
+          resolve();
+        });
+      });
+    }
+
+    document.getElementById('receiverQrLoading').style.display='none';
+    document.getElementById('answerQrGrid').style.display='grid';
+    const statusEl=document.getElementById('receiverQrStatus');
+    statusEl.textContent=`📱 Покажи эти ${chunks.length} QR отправителю.`;
+    statusEl.style.display='block';
     document.getElementById('receiverStep2').style.display='block';
-    document.getElementById('receiverStatus').textContent='✅ QR создан! Покажи его отправителю.';
-    document.getElementById('receiverStatus').classList.add('success');
-    toast('QR с answer создан!');
+    toast('Answer создан!');
   }catch(e){
     document.getElementById('receiverStatus').textContent='❌ Ошибка: '+e.message;
     document.getElementById('receiverStatus').classList.add('error');
   }
 };
 
-document.getElementById('copyAnswerBtn').onclick=()=>{
-  navigator.clipboard.writeText(document.getElementById('answerText').value);
-  toast('Answer скопирован!');
+/* ===== SENDER: сканирование answer ===== */
+let scannedChunks2=[];
+let expectedTotal2=0;
+let html5QrCode2=null;
+
+document.getElementById('scanAnswerBtn').onclick=async()=>{
+  scannedChunks2=[];
+  expectedTotal2=0;
+  document.getElementById('scanProgress1').style.display='none';
+  document.getElementById('connectBtn').style.display='none';
+  document.getElementById('senderStatus').textContent='';
+
+  const readerDiv=document.getElementById('reader1');
+  readerDiv.innerHTML='';
+
+  html5QrCode2=new Html5Qrcode("reader1");
+  try{
+    await html5QrCode2.start(
+      {facingMode:"environment"},
+      {fps:10,qrbox:{width:250,height:250}},
+      onScanSuccess2,
+      ()=>{}
+    );
+    document.getElementById('senderStatus').textContent='📷 Камера активна. Наведи на первый QR с answer.';
+  }catch(e){
+    document.getElementById('senderStatus').textContent='❌ Ошибка камеры: '+e.message;
+    document.getElementById('senderStatus').classList.add('error');
+  }
+};
+
+function onScanSuccess2(decodedText){
+  try{
+    const parsed=JSON.parse(decodedText);
+    if(typeof parsed.c!=='number'||typeof parsed.t!=='number'||!parsed.d)return;
+    scannedChunks2[parsed.c]=parsed.d;
+    expectedTotal2=parsed.t;
+    const scanned=scannedChunks2.filter(x=>x!==undefined).length;
+    document.getElementById('scanProgress1').style.display='block';
+    document.getElementById('scanCount1').textContent=`${scanned} / ${expectedTotal2}`;
+
+    if(scanned===expectedTotal2){
+      html5QrCode2.stop().catch(()=>{});
+      html5QrCode2.clear();
+      document.getElementById('connectBtn').style.display='inline-block';
+      document.getElementById('senderStatus').textContent='✅ Все QR отсканированы! Нажми "Подключиться".';
+      document.getElementById('senderStatus').classList.add('success');
+      toast('Все QR получены!');
+    }
+  }catch(e){}
+}
+
+document.getElementById('connectBtn').onclick=async()=>{
+  try{
+    const fullData=scannedChunks2.join('');
+    const answer=decompressData(fullData);
+    await pc.setRemoteDescription(answer);
+    document.getElementById('senderStatus').textContent='✅ Соединение установлено!';
+    document.getElementById('senderStatus').classList.add('success');
+    document.getElementById('senderTransfer').style.display='block';
+    toast('Подключено!');
+  }catch(e){
+    document.getElementById('senderStatus').textContent='❌ Ошибка: '+e.message;
+    document.getElementById('senderStatus').classList.add('error');
+  }
 };
 
 /* ===== DATA CHANNEL ===== */
@@ -381,27 +556,19 @@ function setupDataChannel(dc){
       toast('Соединение установлено!');
     }
   };
-
   dc.onmessage=e=>{
     const data=JSON.parse(e.data);
     if(data.type==='file')receiveFile(data);
     else if(data.type==='text')receiveText(data);
   };
-
-  dc.onclose=()=>{
-    toast('Соединение закрыто');
-  };
+  dc.onclose=()=>toast('Соединение закрыто');
 }
 
 /* ===== ОТПРАВКА ФАЙЛОВ ===== */
 document.getElementById('dropZone').onclick=()=>document.getElementById('fileInput').click();
 document.getElementById('fileInput').onchange=e=>sendFiles(e.target.files);
-['dragenter','dragover'].forEach(evt=>document.getElementById('dropZone').addEventListener(evt,e=>{
-  e.preventDefault();e.currentTarget.classList.add('dragover');
-}));
-['dragleave','drop'].forEach(evt=>document.getElementById('dropZone').addEventListener(evt,e=>{
-  e.preventDefault();e.currentTarget.classList.remove('dragover');
-}));
+['dragenter','dragover'].forEach(evt=>document.getElementById('dropZone').addEventListener(evt,e=>{e.preventDefault();e.currentTarget.classList.add('dragover');}));
+['dragleave','drop'].forEach(evt=>document.getElementById('dropZone').addEventListener(evt,e=>{e.preventDefault();e.currentTarget.classList.remove('dragover');}));
 document.getElementById('dropZone').addEventListener('drop',e=>sendFiles(e.dataTransfer.files));
 
 function sendFiles(files){
@@ -434,8 +601,7 @@ document.getElementById('sendTextBtn').onclick=()=>{
   const text=document.getElementById('textInput').value.trim();
   if(!text)return;
   if(!dataChannel||dataChannel.readyState!=='open')return toast('Нет соединения');
-  const data={type:'text',text,timestamp:Date.now()};
-  dataChannel.send(JSON.stringify(data));
+  dataChannel.send(JSON.stringify({type:'text',text,timestamp:Date.now()}));
   document.getElementById('textInput').value='';
   toast('Текст отправлен');
 };
@@ -464,8 +630,7 @@ function receiveFile(data){
 function receiveText(data){
   const div=document.createElement('div');
   div.className='transfer-item';
-  div.innerHTML=`
-    <div class="header"><span class="name">📝 Текст</span><span class="size">${new Date(data.timestamp).toLocaleTimeString('ru-RU')}</span></div>
+  div.innerHTML=`<div class="header"><span class="name">📝 Текст</span><span class="size">${new Date(data.timestamp).toLocaleTimeString('ru-RU')}</span></div>
     <div style="margin-top:8px;padding:10px;background:var(--input);border-radius:8px;font-size:.9rem;white-space:pre-wrap;word-break:break-word">${data.text.replace(/</g,'&lt;')}</div>
     <div class="actions"><button>📋 Копировать</button></div>`;
   div.querySelector('button').onclick=()=>{navigator.clipboard.writeText(data.text);toast('Скопировано');};
@@ -478,8 +643,7 @@ function addTransferToUI(transfer,listId){
   const div=document.createElement('div');
   div.className='transfer-item';
   div.id='transfer-'+transfer.id;
-  div.innerHTML=`
-    <div class="header"><span class="name">${transfer.name}</span><span class="size">${formatSize(transfer.size)}</span></div>
+  div.innerHTML=`<div class="header"><span class="name">${transfer.name}</span><span class="size">${formatSize(transfer.size)}</span></div>
     <div class="progress"><div class="progress-bar" style="width:0%"></div></div>
     <div class="actions" style="display:none"><button class="download-btn">⬇️ Скачать</button></div>`;
   list.prepend(div);
@@ -498,10 +662,7 @@ function updateTransferStatus(id,status,listId='transfersList'){
     actions.style.display='flex';
     const btn=actions.querySelector('.download-btn');
     if(btn&&status==='complete'){
-      btn.onclick=()=>{
-        const rf=receivingFiles[id];
-        if(rf&&rf.url){const a=document.createElement('a');a.href=rf.url;a.download=rf.name;a.click();}
-      };
+      btn.onclick=()=>{const rf=receivingFiles[id];if(rf&&rf.url){const a=document.createElement('a');a.href=rf.url;a.download=rf.name;a.click();}};
     }
   }
 }
@@ -509,6 +670,8 @@ function updateTransferStatus(id,status,listId='transfersList'){
 /* ===== НАВИГАЦИЯ ===== */
 document.getElementById('backBtn1').onclick=document.getElementById('backBtn2').onclick=()=>{
   if(pc)pc.close();
+  if(html5QrCode1){html5QrCode1.stop().catch(()=>{});html5QrCode1.clear();}
+  if(html5QrCode2){html5QrCode2.stop().catch(()=>{});html5QrCode2.clear();}
   pc=null;dataChannel=null;
   showScreen('home');
 };
