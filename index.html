@@ -4,10 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>P2P Drop · Kizamia</title>
-<!-- Надёжные CDN с fallback -->
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/lib/browser.js"></script>
-<script src="https://unpkg.com/pako@2.1.0/dist/pako.min.js"></script>
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
 :root{
   --bg:#f4ebd9;--text:#3e2723;--accent:#ff1744;--panel:rgba(244,235,217,.95);
@@ -51,9 +50,10 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
 .home-card h3{font-size:1.2rem;margin-bottom:8px}
 .home-card p{font-size:.85rem;color:var(--muted)}
 
-.qr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:20px 0}
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:20px 0}
 .qr-item{text-align:center;background:var(--input);border-radius:12px;padding:12px}
-.qr-item img{border-radius:8px;background:#fff;padding:8px;max-width:100%;display:block;margin:0 auto}
+.qr-item .qr-canvas{display:flex;justify-content:center;margin:8px 0;background:#fff;border-radius:8px;padding:8px}
+.qr-item .qr-canvas img,.qr-item .qr-canvas canvas{display:block!important;max-width:100%}
 .qr-item .label{font-size:.8rem;font-weight:700;margin-top:8px;color:var(--muted)}
 
 .copy-btn{background:var(--accent);color:#fff;border:none;padding:10px 20px;border-radius:10px;font-weight:700;cursor:pointer;margin:8px;transition:all .2s;font-size:.9rem}
@@ -117,7 +117,7 @@ body[data-theme="glass"]{background:radial-gradient(circle at 20% 30%,#fff 0%,tr
   <div class="screen on" id="screen-home">
     <div class="panel">
       <div class="panel-title">🚀 Начать передачу</div>
-      <div id="libCheck" class="lib-check"></div>
+      <div id="libCheck" class="lib-check">Проверка библиотек...</div>
       <div class="home-grid">
         <div class="home-card" id="createRoom">
           <div class="icon">📤</div>
@@ -282,6 +282,20 @@ const RTC_CONFIG={
 let pc=null;
 let dataChannel=null;
 
+/* ===== ГЕНЕРАЦИЯ QR ЧЕРЕЗ qrcodejs ===== */
+function renderQR(container,text){
+  // qrcodejs рендерит в DOM (canvas или table)
+  const qr=new QRCode(container,{
+    text:text,
+    width:200,
+    height:200,
+    colorDark:'#000000',
+    colorLight:'#ffffff',
+    correctLevel:QRCode.CorrectLevel.L
+  });
+  return qr;
+}
+
 /* ===== SENDER ===== */
 document.getElementById('createRoom').onclick=async()=>{
   if(typeof QRCode==='undefined'){
@@ -322,18 +336,17 @@ document.getElementById('createRoom').onclick=async()=>{
 
     for(let i=0;i<chunks.length;i++){
       const payload=JSON.stringify({c:i,t:chunks.length,d:chunks[i]});
-      await new Promise((resolve,reject)=>{
-        QRCode.toDataURL(payload,{
-          width:300,margin:1,color:{dark:'#000000',light:'#ffffff'},errorCorrectionLevel:'L'
-        },(err,url)=>{
-          if(err){reject(err);return;}
-          const div=document.createElement('div');
-          div.className='qr-item';
-          div.innerHTML=`<img src="${url}"><div class="label">QR ${i+1} из ${chunks.length}</div>`;
-          qrGrid.appendChild(div);
-          resolve();
-        });
-      });
+      const div=document.createElement('div');
+      div.className='qr-item';
+      const canvasDiv=document.createElement('div');
+      canvasDiv.className='qr-canvas';
+      div.appendChild(canvasDiv);
+      const label=document.createElement('div');
+      label.className='label';
+      label.textContent=`QR ${i+1} из ${chunks.length}`;
+      div.appendChild(label);
+      qrGrid.appendChild(div);
+      renderQR(canvasDiv,payload);
     }
 
     document.getElementById('senderQrLoading').style.display='none';
@@ -449,18 +462,17 @@ document.getElementById('acceptOfferBtn').onclick=async()=>{
 
     for(let i=0;i<chunks.length;i++){
       const payload=JSON.stringify({c:i,t:chunks.length,d:chunks[i]});
-      await new Promise((resolve,reject)=>{
-        QRCode.toDataURL(payload,{
-          width:300,margin:1,color:{dark:'#000000',light:'#ffffff'},errorCorrectionLevel:'L'
-        },(err,url)=>{
-          if(err){reject(err);return;}
-          const div=document.createElement('div');
-          div.className='qr-item';
-          div.innerHTML=`<img src="${url}"><div class="label">QR ${i+1} из ${chunks.length}</div>`;
-          qrGrid.appendChild(div);
-          resolve();
-        });
-      });
+      const div=document.createElement('div');
+      div.className='qr-item';
+      const canvasDiv=document.createElement('div');
+      canvasDiv.className='qr-canvas';
+      div.appendChild(canvasDiv);
+      const label=document.createElement('div');
+      label.className='label';
+      label.textContent=`QR ${i+1} из ${chunks.length}`;
+      div.appendChild(label);
+      qrGrid.appendChild(div);
+      renderQR(canvasDiv,payload);
     }
 
     document.getElementById('receiverQrLoading').style.display='none';
